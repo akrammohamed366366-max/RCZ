@@ -1,0 +1,288 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RCZ — تسجيل الدخول / إنشاء حساب</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c58171c8d7a8f4a8===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#4E8EF7',
+        'on-brand-blue': '#292929',
+        'premium-violet': '#8B5CF6',
+        'on-premium-violet': '#0F0F0F',
+        'success-green': '#22C55E',
+        'streak-orange': '#F97316',
+        'coin-gold': '#EAB308',
+        'danger-red': '#EF4444',
+        'exam-surface': '#12121A',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#F8F9FC',
+        'light-surface-subtle': '#EEF2F7',
+        'light-on-surface': '#111827',
+        'light-on-surface-muted': '#6B7280',
+        'light-dot-inactive': '#D1D5DB',
+        'dark-primary': '#4E8EF7',
+        'dark-on-primary': '#001A40',
+        'dark-surface': '#0F0F14',
+        'dark-surface-subtle': '#161822',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-muted': '#9CA3AF',
+        'dark-dot-inactive': '#374151',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-splash': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-splash-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'title-lg': ['24px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '300' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'spinner': '900ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'spinner': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'spinner': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@700&amp;family=Instrument+Sans:wght@300;400;500;700&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+  <main class="grid grid-cols-1 grid-rows-[auto_auto_1fr_auto] min-h-screen w-full sm:max-w-md sm:mx-auto px-page-margin py-gutter-lg gap-gutter-lg">
+
+    <!-- Header: theme toggle & centered RCZ logo -->
+    <header class="grid grid-cols-3 items-center w-full min-w-0">
+      <div class="justify-self-start">
+        <button id="theme-toggle" type="button" aria-label="تبديل المظهر" class="p-gutter-sm rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+          <span id="theme-icon" class="material-symbols-outlined text-title-lg">light_mode</span>
+        </button>
+      </div>
+      <div class="justify-self-center">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-display text-headline-lg text-brand-blue tracking-tight select-none">RCZ</h1>
+      </div>
+      <div aria-hidden="true"></div>
+    </header>
+
+    <!-- Tab Switcher -->
+    <nav role="tablist" aria-label="اختر طريقة الدخول" class="grid grid-cols-2 border-b border-light-dot-inactive dark:border-dark-dot-inactive w-full min-w-0">
+      <button id="tab-login" type="button" role="tab" aria-selected="true" aria-controls="panel-login" class="py-gutter-md text-center font-body text-body-lg border-b-2 border-brand-blue text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change ease-state-change" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+        <span data-design-text-token="body-lg">تسجيل الدخول</span>
+      </button>
+      <button id="tab-register" type="button" role="tab" aria-selected="false" aria-controls="panel-register" class="py-gutter-md text-center font-body text-body-lg border-b-2 border-transparent text-light-on-surface-muted dark:text-dark-on-surface-muted transition-colors duration-state-change ease-state-change" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+        <span data-design-text-token="body-lg">إنشاء حساب</span>
+      </button>
+    </nav>
+
+    <!-- Forms -->
+    <section class="w-full min-w-0 flex flex-col justify-start">
+      <!-- Login Panel -->
+      <form id="panel-login" role="tabpanel" aria-labelledby="tab-login" class="flex flex-col gap-gutter-md w-full min-w-0" onsubmit="return false;">
+        <div class="flex flex-col gap-gutter-xs w-full min-w-0">
+          <label for="login-email" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+            <span data-design-text-token="body-md">البريد الإلكتروني</span>
+          </label>
+          <input id="login-email" type="email" placeholder="name@example.com" class="w-full rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-transparent px-gutter-md py-gutter-md font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted focus:border-brand-blue focus:ring-0">
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs w-full min-w-0">
+          <label for="login-password" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+            <span data-design-text-token="body-md">كلمة المرور</span>
+          </label>
+          <div class="relative flex items-center w-full">
+            <input id="login-password" type="password" placeholder="••••••••" class="w-full rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-transparent px-gutter-md py-gutter-md pl-gutter-xl font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted focus:border-brand-blue focus:ring-0">
+            <button type="button" data-toggle-password="login-password" aria-label="إظهار أو إخفاء كلمة المرور" class="absolute left-3 p-gutter-xs text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-body-lg">visibility_off</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex justify-start w-full">
+          <a href="#" class="font-body text-body-md text-brand-blue hover:underline text-right" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+            <span data-design-text-token="body-md">نسيت كلمة المرور؟</span>
+          </a>
+        </div>
+
+        <button type="submit" class="w-full py-gutter-md px-gutter-lg rounded-md bg-brand-blue text-on-brand-blue font-body text-body-lg transition-colors duration-state-change ease-state-change" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+          <span data-design-text-token="body-lg">تسجيل الدخول</span>
+        </button>
+      </form>
+
+      <!-- Register Panel -->
+      <form id="panel-register" role="tabpanel" aria-labelledby="tab-register" class="hidden flex-col gap-gutter-md w-full min-w-0" onsubmit="return false;">
+        <div class="flex flex-col gap-gutter-xs w-full min-w-0">
+          <label for="register-name" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+            <span data-design-text-token="body-md">الاسم الكامل</span>
+          </label>
+          <input id="register-name" type="text" placeholder="أحمد محمد" class="w-full rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-transparent px-gutter-md py-gutter-md font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted focus:border-brand-blue focus:ring-0" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs w-full min-w-0">
+          <label for="register-email" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+            <span data-design-text-token="body-md">البريد الإلكتروني</span>
+          </label>
+          <input id="register-email" type="email" placeholder="name@example.com" class="w-full rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-transparent px-gutter-md py-gutter-md font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted focus:border-brand-blue focus:ring-0">
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs w-full min-w-0">
+          <label for="register-password" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+            <span data-design-text-token="body-md">كلمة المرور</span>
+          </label>
+          <div class="relative flex items-center w-full">
+            <input id="register-password" type="password" placeholder="••••••••" class="w-full rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-transparent px-gutter-md py-gutter-md pl-gutter-xl font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted focus:border-brand-blue focus:ring-0">
+            <button type="button" data-toggle-password="register-password" aria-label="إظهار أو إخفاء كلمة المرور" class="absolute left-3 p-gutter-xs text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-body-lg">visibility_off</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs w-full min-w-0">
+          <label for="register-confirm" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+            <span data-design-text-token="body-md">تأكيد كلمة المرور</span>
+          </label>
+          <div class="relative flex items-center w-full">
+            <input id="register-confirm" type="password" placeholder="••••••••" class="w-full rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-transparent px-gutter-md py-gutter-md pl-gutter-xl font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted focus:border-brand-blue focus:ring-0">
+            <button type="button" data-toggle-password="register-confirm" aria-label="إظهار أو إخفاء تأكيد كلمة المرور" class="absolute left-3 p-gutter-xs text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-body-lg">visibility_off</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-gutter-md px-gutter-lg rounded-md bg-brand-blue text-on-brand-blue font-body text-body-lg transition-colors duration-state-change ease-state-change" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+          <span data-design-text-token="body-lg">إنشاء حساب</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Bottom divider & social sign-in -->
+    <footer class="flex flex-col gap-gutter-md w-full min-w-0 pb-gutter-sm">
+      <div class="flex items-center gap-gutter-md w-full">
+        <div class="h-px flex-1 bg-light-dot-inactive dark:bg-dark-dot-inactive"></div>
+        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted bg-light-surface dark:bg-dark-surface px-gutter-xs" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">أو</span>
+        <div class="h-px flex-1 bg-light-dot-inactive dark:bg-dark-dot-inactive"></div>
+      </div>
+
+      <button type="button" class="flex items-center justify-center gap-gutter-sm w-full py-gutter-md px-gutter-lg rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-transparent text-light-on-surface dark:text-dark-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+        <svg class="w-5 h-5 text-light-on-surface dark:text-dark-on-surface shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M21.805 10.023h-9.765v3.955h5.617c-.242 1.273-.969 2.352-2.063 3.078v2.559h3.34c1.953-1.797 3.078-4.445 3.078-7.594 0-.672-.063-1.328-.207-1.998z"></path>
+          <path d="M12.04 22c2.797 0 5.141-.922 6.855-2.504l-3.34-2.559c-.922.617-2.102.984-3.516.984-2.703 0-4.992-1.824-5.809-4.277H2.785v2.641C4.488 19.672 7.988 22 12.04 22z"></path>
+          <path d="M6.23 13.645A5.99 5.99 0 0 1 5.914 12c0-.57.102-1.125.316-1.645V7.715H2.785A9.97 9.97 0 0 0 1.73 12c0 1.609.387 3.133 1.055 4.285l3.445-2.64z"></path>
+          <path d="M12.04 6.078c1.523 0 2.891.523 3.969 1.551l2.977-2.977C17.176 2.977 14.832 2 12.04 2 7.988 2 4.488 4.328 2.785 7.715l3.445 2.641c.816-2.453 3.105-4.278 5.81-4.278z"></path>
+        </svg>
+        <span data-design-text-token="body-md">المتابعة باستخدام Google</span>
+      </button>
+
+      <button type="button" class="flex items-center justify-center gap-gutter-sm w-full py-gutter-md px-gutter-lg rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-transparent text-light-on-surface dark:text-dark-on-surface font-body text-body-md transition-colors duration-state-change ease-state-change" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+        <svg class="w-5 h-5 text-light-on-surface dark:text-dark-on-surface shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"></path>
+        </svg>
+        <span data-design-text-token="body-md">المتابعة باستخدام Apple</span>
+      </button>
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      var tabLogin = document.getElementById('tab-login');
+      var tabRegister = document.getElementById('tab-register');
+      var panelLogin = document.getElementById('panel-login');
+      var panelRegister = document.getElementById('panel-register');
+      var themeToggle = document.getElementById('theme-toggle');
+      var themeIcon = document.getElementById('theme-icon');
+
+      function setActiveTab(isLogin) {
+        if (isLogin) {
+          tabLogin.setAttribute('aria-selected', 'true');
+          tabRegister.setAttribute('aria-selected', 'false');
+          tabLogin.classList.add('border-brand-blue', 'text-light-on-surface', 'dark:text-dark-on-surface');
+          tabLogin.classList.remove('border-transparent', 'text-light-on-surface-muted', 'dark:text-dark-on-surface-muted');
+          tabRegister.classList.remove('border-brand-blue', 'text-light-on-surface', 'dark:text-dark-on-surface');
+          tabRegister.classList.add('border-transparent', 'text-light-on-surface-muted', 'dark:text-dark-on-surface-muted');
+          panelLogin.classList.remove('hidden');
+          panelLogin.classList.add('flex');
+          panelRegister.classList.add('hidden');
+          panelRegister.classList.remove('flex');
+        } else {
+          tabRegister.setAttribute('aria-selected', 'true');
+          tabLogin.setAttribute('aria-selected', 'false');
+          tabRegister.classList.add('border-brand-blue', 'text-light-on-surface', 'dark:text-dark-on-surface');
+          tabRegister.classList.remove('border-transparent', 'text-light-on-surface-muted', 'dark:text-dark-on-surface-muted');
+          tabLogin.classList.remove('border-brand-blue', 'text-light-on-surface', 'dark:text-dark-on-surface');
+          tabLogin.classList.add('border-transparent', 'text-light-on-surface-muted', 'dark:text-dark-on-surface-muted');
+          panelRegister.classList.remove('hidden');
+          panelRegister.classList.add('flex');
+          panelLogin.classList.add('hidden');
+          panelLogin.classList.remove('flex');
+        }
+      }
+
+      tabLogin.addEventListener('click', function () { setActiveTab(true); });
+      tabRegister.addEventListener('click', function () { setActiveTab(false); });
+
+      document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-toggle-password');
+          var input = document.getElementById(targetId);
+          var icon = btn.querySelector('.material-symbols-outlined');
+          if (!input) return;
+          if (input.type === 'password') {
+            input.type = 'text';
+            if (icon) icon.textContent = 'visibility';
+          } else {
+            input.type = 'password';
+            if (icon) icon.textContent = 'visibility_off';
+          }
+        });
+      });
+
+      themeToggle.addEventListener('click', function () {
+        var root = document.documentElement;
+        var isDark = root.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+      });
+    })();
+  </script>
+
+
+</body></html>

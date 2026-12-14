@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RCZ — مذاكرة البطاقات</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c58171c8d7a8f4a8===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#4E8EF7',
+        'on-brand-blue': '#292929',
+        'premium-violet': '#8B5CF6',
+        'on-premium-violet': '#0F0F0F',
+        'success-green': '#22C55E',
+        'streak-orange': '#F97316',
+        'coin-gold': '#EAB308',
+        'danger-red': '#EF4444',
+        'exam-surface': '#12121A',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#F8F9FC',
+        'light-surface-subtle': '#EEF2F7',
+        'light-on-surface': '#111827',
+        'light-on-surface-muted': '#6B7280',
+        'light-dot-inactive': '#D1D5DB',
+        'dark-primary': '#4E8EF7',
+        'dark-on-primary': '#001A40',
+        'dark-surface': '#0F0F14',
+        'dark-surface-subtle': '#161822',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-muted': '#9CA3AF',
+        'dark-dot-inactive': '#374151',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-splash': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-splash-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'title-lg': ['24px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '300' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'spinner': '900ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'spinner': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'spinner': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@700&amp;family=Instrument+Sans:wght@300;400;500;700&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .card-scene { perspective: 1200px; }
+    .card-inner { transform-style: preserve-3d; transition: transform 450ms cubic-bezier(0.2, 0, 0, 1); }
+    .card-inner.is-flipped { transform: rotateY(180deg); }
+    .card-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .card-face-back { transform: rotateY(180deg); }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+
+  <!-- Study Session View -->
+  <main id="study-view" class="grid grid-cols-1 grid-rows-[auto_1fr_auto] min-h-screen w-full sm:max-w-md sm:mx-auto px-page-margin py-gutter-lg gap-gutter-lg">
+
+    <!-- Top Bar & Progress -->
+    <header class="flex flex-col gap-gutter-md w-full min-w-0">
+      <div class="flex items-center justify-between gap-gutter-sm w-full">
+        <div class="flex items-center gap-gutter-xs min-w-0">
+          <a href="../decks/MyDecks.html" aria-label="الرجوع" class="p-gutter-xs rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface shrink-0">
+            <span class="material-symbols-outlined text-body-lg">arrow_forward</span>
+          </a>
+          <h1 data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface truncate" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">تشريح الجهاز العصبي</h1>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs shrink-0">
+          <span id="progress-counter" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">12/30</span>
+
+          <button id="theme-toggle" type="button" aria-label="تبديل المظهر" class="p-gutter-xs rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+            <span id="theme-icon" class="material-symbols-outlined text-body-lg">light_mode</span>
+          </button>
+
+          <a href="../decks/MyDecks.html" aria-label="إغلاق الجلسة" class="p-gutter-xs rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+            <span class="material-symbols-outlined text-body-lg">close</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Full-width Progress Bar -->
+      <div class="w-full h-1.5 rounded-full bg-light-dot-inactive dark:bg-dark-dot-inactive overflow-hidden" role="progressbar" aria-valuenow="12" aria-valuemin="0" aria-valuemax="30">
+        <div id="progress-fill" class="w-2/5 h-full rounded-full bg-brand-blue"></div>
+      </div>
+    </header>
+
+    <!-- Center Flashcard (~55% height) -->
+    <section class="flex items-center justify-center w-full min-w-0">
+      <div id="flashcard" role="button" tabindex="0" aria-label="اضغط لقلب البطاقة" class="card-scene w-full min-h-[420px] cursor-pointer">
+        <div id="card-inner" class="card-inner relative w-full min-h-[420px]">
+
+          <!-- Front Face (Question) -->
+          <article class="card-face absolute inset-0 rounded-xl border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-lg flex flex-col justify-between items-center text-center gap-gutter-md">
+            <img id="card-image" src="https://lh3.googleusercontent.com/aida/ALJJyrBp_UU-WmySRUPw8mUgwbmvqxxTPRwl-KlzvsQXV1wEwKxEQzNSZVlnHqlpwZOOQm4PYD6mWmTumDk3xJiH0N76HV6wMnqNYDRhXYsM_BKwOtHT1jmKI-t1mPMwL4owy1Wn_XHBpRq-o7q-M3RPFB7UdxbqItRZDS1vVgM8HYVbYa1E0qbI3pH8CZZOm0j8WJtDWplxKj0ERkYE1IIVuJjFCFZSyxVXCcARAi0xw8yLgA6xXeIzxR3s7pzRlP4" alt="توضيح الجهاز العصبي" class="w-full h-36 rounded-lg object-cover" data-stitch-original-src="2a558237e0c2d061===../../images/market_anatomy_cover.jpg">
+
+            <div class="flex flex-col items-center justify-center flex-1 gap-gutter-sm px-gutter-xs">
+              <h2 id="card-question" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface text-balance" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">ما هي الوظيفة الأساسية للمخيخ في الجهاز العصبي المركزي؟</h2>
+            </div>
+
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">اضغط على البطاقة لإظهار الإجابة</span>
+          </article>
+
+          <!-- Back Face (Answer) -->
+          <article id="card-back" class="hidden card-face card-face-back absolute inset-0 rounded-xl border-2 border-brand-blue bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-lg flex-col justify-between items-center text-center gap-gutter-md">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-brand-blue" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">الإجابة</span>
+
+            <div class="flex flex-col items-center justify-center flex-1 gap-gutter-sm px-gutter-xs">
+              <p id="card-answer" data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface text-pretty" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">تنظيم التوازن الحركي وتنسيق الحركات الإرادية الدقيقة والحفاظ على وضعية الجسم.</p>
+            </div>
+
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">قيّم مدى صعوبة البطاقة بالأسفل</span>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Rating Buttons & Hints -->
+    <footer class="flex flex-col items-center gap-gutter-md w-full min-w-0 pb-gutter-xs">
+      <!-- Pre-flip prompt -->
+      <button id="flip-btn" type="button" class="w-full py-gutter-md px-gutter-lg rounded-md bg-brand-blue text-on-brand-blue font-body text-body-md" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+        <span data-design-text-token="body-md">إظهار الإجابة</span>
+      </button>
+
+      <!-- Post-flip 3 Spaced Repetition Rating Buttons -->
+      <div id="rating-buttons" class="hidden grid grid-cols-3 gap-gutter-sm w-full min-w-0">
+        <button type="button" data-rate="hard" class="flex items-center justify-center gap-gutter-xs py-gutter-md px-gutter-sm rounded-md border-2 border-danger-red bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface font-body text-body-md" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+          <span class="w-2.5 h-2.5 rounded-full bg-danger-red shrink-0"></span>
+          <span data-design-text-token="body-md">صعب</span>
+        </button>
+
+        <button type="button" data-rate="good" class="flex items-center justify-center gap-gutter-xs py-gutter-md px-gutter-sm rounded-md border-2 border-coin-gold bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface font-body text-body-md" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+          <span class="w-2.5 h-2.5 rounded-full bg-coin-gold shrink-0"></span>
+          <span data-design-text-token="body-md">تمام</span>
+        </button>
+
+        <button type="button" data-rate="easy" class="flex items-center justify-center gap-gutter-xs py-gutter-md px-gutter-sm rounded-md border-2 border-success-green bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface font-body text-body-md" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+          <span class="w-2.5 h-2.5 rounded-full bg-success-green shrink-0"></span>
+          <span data-design-text-token="body-md">سهل</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-gutter-xs">
+        <button id="skip-card-btn" type="button" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+          <span data-design-text-token="body-md">تخطي</span>
+        </button>
+        <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted text-center" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">اسحب لليمين = سهل / لليسار = صعب</p>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- Completion Screen (hidden until last card is finished) -->
+  <section id="completion-view" class="hidden min-h-screen w-full sm:max-w-md sm:mx-auto px-page-margin py-gutter-lg flex-col items-center justify-between text-center gap-gutter-lg">
+    <div aria-hidden="true"></div>
+
+    <div class="flex flex-col items-center gap-gutter-lg w-full">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrD9i_J0u3PgFx43K0IoHHj2Pw4ICg8CBk2aCr83iO9tS8S2yC9cM2WSkF-A7-M2uCA8tX8dpX21Hu65SV0wk1wfCMWb73Rhap_rYEGEVINsaljZJ0i6xesks5VLfG8ucD-LjxXQD4FP_2tnU34Dlky1JaNFn-rJE1Aa5BalY2n0duvgX7428HMt3yDK_e3DHy8gaQj8lhXaPTdSpOhZ759NjfcQLhymJ4y7PzQRgTM130L4PWZaVp2z5Po" alt="إتمام مراجعة المجموعة" class="w-44 h-44 rounded-xl object-cover" data-stitch-original-src="1cd9369cf8e6e623===../../images/study_celebration.jpg">
+      <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">أتمت الـ Deck!</h2>
+
+      <div class="grid grid-cols-3 gap-gutter-sm w-full">
+        <article class="rounded-lg border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-md flex flex-col items-center gap-gutter-xs">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-primary dark:text-brand-blue tabular-nums">30</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">بطاقة</span>
+        </article>
+        <article class="rounded-lg border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-md flex flex-col items-center gap-gutter-xs">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-success-green tabular-nums">87%</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">الدقة</span>
+        </article>
+        <article class="rounded-lg border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-md flex flex-col items-center gap-gutter-xs">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">06:24</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">الوقت</span>
+        </article>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-gutter-sm w-full pb-gutter-sm">
+      <button id="restart-btn" type="button" class="w-full py-gutter-md px-gutter-lg rounded-md bg-brand-blue text-on-brand-blue font-body text-body-md" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+        <span data-design-text-token="body-md">راجع تاني</span>
+      </button>
+      <a href="../decks/MyDecks.html" class="w-full py-gutter-md px-gutter-lg rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive text-light-on-surface dark:text-dark-on-surface font-body text-body-md text-center" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+        <span data-design-text-token="body-md">ارجع للـ Decks</span>
+      </a>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var cards = [
+        { q: 'ما هي الوظيفة الأساسية للمخيخ في الجهاز العصبي المركزي؟', a: 'تنظيم التوازن الحركي وتنسيق الحركات الإرادية الدقيقة والحفاظ على وضعية الجسم.' },
+        { q: 'ما هو العصب القحفي المسؤول عن حاسة الشم؟', a: 'العصب الشمي (Olfactory Nerve - CN I).' },
+        { q: 'أين توجد مراكز التنفس الأساسية في الدماغ؟', a: 'في النخاع المستطيل (Medulla Oblongata) وجسر الدماغ.' }
+      ];
+      var idx = 0;
+      var cardNum = 12;
+      var total = 30;
+      var isFlipped = false;
+
+      var flashcard = document.getElementById('flashcard');
+      var cardInner = document.getElementById('card-inner');
+      var cardQuestion = document.getElementById('card-question');
+      var cardAnswer = document.getElementById('card-answer');
+      var flipBtn = document.getElementById('flip-btn');
+      var ratingButtons = document.getElementById('rating-buttons');
+      var skipCardBtn = document.getElementById('skip-card-btn');
+      var progressCounter = document.getElementById('progress-counter');
+      var studyView = document.getElementById('study-view');
+      var completionView = document.getElementById('completion-view');
+      var restartBtn = document.getElementById('restart-btn');
+      var themeToggle = document.getElementById('theme-toggle');
+      var themeIcon = document.getElementById('theme-icon');
+
+      var cardFront = document.getElementById('card-front');
+      var cardBack = document.getElementById('card-back');
+
+      function setFlipped(flipped) {
+        isFlipped = flipped;
+        cardInner.classList.toggle('is-flipped', flipped);
+        if (flipped) {
+          cardFront.classList.add('hidden');
+          cardFront.classList.remove('flex');
+          cardBack.classList.remove('hidden');
+          cardBack.classList.add('flex');
+          flipBtn.classList.add('hidden');
+          ratingButtons.classList.remove('hidden');
+          ratingButtons.classList.add('grid');
+        } else {
+          cardBack.classList.add('hidden');
+          cardBack.classList.remove('flex');
+          cardFront.classList.remove('hidden');
+          cardFront.classList.add('flex');
+          flipBtn.classList.remove('hidden');
+          ratingButtons.classList.add('hidden');
+          ratingButtons.classList.remove('grid');
+        }
+      }
+
+      function nextCard() {
+        idx++;
+        cardNum++;
+        if (idx >= cards.length) {
+          studyView.classList.add('hidden');
+          completionView.classList.remove('hidden');
+          completionView.classList.add('flex');
+          return;
+        }
+        setFlipped(false);
+        cardQuestion.textContent = cards[idx].q;
+        cardAnswer.textContent = cards[idx].a;
+        progressCounter.textContent = cardNum + '/' + total;
+      }
+
+      flashcard.addEventListener('click', function () { setFlipped(!isFlipped); });
+      flipBtn.addEventListener('click', function () { setFlipped(true); });
+      skipCardBtn.addEventListener('click', nextCard);
+
+      document.querySelectorAll('[data-rate]').forEach(function (btn) {
+        btn.addEventListener('click', nextCard);
+      });
+
+      restartBtn.addEventListener('click', function () {
+        idx = 0;
+        cardNum = 12;
+        setFlipped(false);
+        cardQuestion.textContent = cards[0].q;
+        cardAnswer.textContent = cards[0].a;
+        progressCounter.textContent = cardNum + '/' + total;
+        completionView.classList.add('hidden');
+        completionView.classList.remove('flex');
+        studyView.classList.remove('hidden');
+      });
+
+      themeToggle.addEventListener('click', function () {
+        var isDark = document.documentElement.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+      });
+    })();
+  </script>
+
+
+</body></html>

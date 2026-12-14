@@ -1,0 +1,402 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RCZ — الإعدادات</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c58171c8d7a8f4a8===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#4E8EF7',
+        'on-brand-blue': '#292929',
+        'premium-violet': '#8B5CF6',
+        'on-premium-violet': '#0F0F0F',
+        'success-green': '#22C55E',
+        'streak-orange': '#F97316',
+        'coin-gold': '#EAB308',
+        'danger-red': '#EF4444',
+        'exam-surface': '#12121A',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#F8F9FC',
+        'light-surface-subtle': '#EEF2F7',
+        'light-on-surface': '#111827',
+        'light-on-surface-muted': '#6B7280',
+        'light-dot-inactive': '#D1D5DB',
+        'dark-primary': '#4E8EF7',
+        'dark-on-primary': '#001A40',
+        'dark-surface': '#0F0F14',
+        'dark-surface-subtle': '#161822',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-muted': '#9CA3AF',
+        'dark-dot-inactive': '#374151',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-splash': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-splash-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'title-lg': ['24px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '300' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'spinner': '900ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'spinner': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'spinner': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@700&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&amp;family=Instrument+Sans:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    body {
+      font-family: "IBM Plex Sans Arabic", "Instrument Sans", sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface antialiased selection:bg-brand-blue selection:text-on-brand-blue">
+  <div class="min-h-screen w-full bg-light-surface dark:bg-dark-surface flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-light-surface dark:bg-dark-surface border-b border-light-dot-inactive/60 dark:border-dark-dot-inactive/60 px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <button type="button" onclick="showToast(&#39;العودة إلى الحساب&#39;)" aria-label="رجوع" class="w-10 h-10 rounded-full bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface flex items-center justify-center">
+          <span class="material-symbols-outlined text-body-lg">arrow_forward</span>
+        </button>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">الإعدادات</h1>
+      </div>
+    </header>
+
+    <!-- Main Settings Sections -->
+    <main class="flex-1 w-full max-w-md mx-auto px-page-margin py-gutter-lg pb-24 grid grid-cols-1 gap-gutter-lg content-start">
+      <!-- APPEARANCE -->
+      <section aria-label="المظهر" class="flex flex-col gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted px-gutter-xs">المظهر</span>
+        <div class="rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/40 dark:border-dark-dot-inactive/40 divide-y divide-light-dot-inactive/40 dark:divide-dark-dot-inactive/40">
+          <!-- Theme Toggle -->
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-brand-blue">dark_mode</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">الوضع الليلي / النهاري</span>
+            </div>
+            <button id="theme-switch" type="button" role="switch" aria-checked="true" aria-label="تبديل الوضع الليلي والنهاري" onclick="toggleTheme(this)" class="w-12 h-7 rounded-full bg-brand-blue p-1 flex items-center justify-end transition-colors duration-state-change">
+              <span class="w-5 h-5 rounded-full bg-dark-on-surface block"></span>
+            </button>
+          </div>
+
+          <!-- Font Size Slider -->
+          <div class="p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-body-lg text-brand-blue">format_size</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">حجم الخط</span>
+              </div>
+              <span id="font-size-label" data-design-text-token="label-md" class="font-label text-label-md text-brand-blue">متوسط</span>
+            </div>
+            <input id="font-size-slider" type="range" min="1" max="3" step="1" value="2" aria-label="حجم الخط" class="w-full accent-brand-blue cursor-pointer">
+            <div class="flex items-center justify-between text-light-on-surface-muted dark:text-dark-on-surface-muted">
+              <span data-design-text-token="label-md" class="font-label text-label-md">صغير</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">متوسط</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">كبير</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- NOTIFICATIONS -->
+      <section aria-label="التنبيهات" class="flex flex-col gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted px-gutter-xs">التنبيهات</span>
+        <div class="rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/40 dark:border-dark-dot-inactive/40 divide-y divide-light-dot-inactive/40 dark:divide-dark-dot-inactive/40">
+          <!-- Daily Reminder + Time Picker -->
+          <div class="p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-body-lg text-streak-orange">notifications_active</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">تذكير المذاكرة اليومي</span>
+              </div>
+              <button type="button" role="switch" aria-checked="true" aria-label="تفعيل تذكير المذاكرة اليومي" onclick="toggleSwitch(this)" class="w-12 h-7 rounded-full bg-brand-blue p-1 flex items-center justify-end transition-colors duration-state-change">
+                <span class="w-5 h-5 rounded-full bg-dark-on-surface block"></span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between pr-8">
+              <label for="reminder-time" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">وقت التذكير</label>
+              <input id="reminder-time" type="time" value="20:00" class="px-gutter-sm py-gutter-xs rounded-md bg-light-surface dark:bg-dark-surface border border-light-dot-inactive dark:border-dark-dot-inactive text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums focus:border-brand-blue focus:ring-brand-blue">
+            </div>
+          </div>
+
+          <!-- Competitions Alerts -->
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-coin-gold">emoji_events</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">تنبيهات المسابقات</span>
+            </div>
+            <button type="button" role="switch" aria-checked="true" aria-label="تفعيل تنبيهات المسابقات" onclick="toggleSwitch(this)" class="w-12 h-7 rounded-full bg-brand-blue p-1 flex items-center justify-end transition-colors duration-state-change">
+              <span class="w-5 h-5 rounded-full bg-dark-on-surface block"></span>
+            </button>
+          </div>
+
+          <!-- Marketplace Updates -->
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green">storefront</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">تحديثات المتجر</span>
+            </div>
+            <button type="button" role="switch" aria-checked="false" aria-label="تفعيل تحديثات المتجر" onclick="toggleSwitch(this)" class="w-12 h-7 rounded-full bg-light-dot-inactive dark:bg-dark-dot-inactive p-1 flex items-center justify-start transition-colors duration-state-change">
+              <span class="w-5 h-5 rounded-full bg-dark-on-surface block"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STUDY PREFERENCES -->
+      <section aria-label="تفضيلات المذاكرة" class="flex flex-col gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted px-gutter-xs">تفضيلات المذاكرة</span>
+        <div class="rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/40 dark:border-dark-dot-inactive/40 divide-y divide-light-dot-inactive/40 dark:divide-dark-dot-inactive/40">
+          <!-- Cards per Session -->
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-premium-violet">style</span>
+              <label for="cards-per-session" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">عدد البطاقات في الجلسة</label>
+            </div>
+            <input id="cards-per-session" type="number" min="5" max="100" value="20" class="w-20 text-center px-gutter-sm py-gutter-xs rounded-md bg-light-surface dark:bg-dark-surface border border-light-dot-inactive dark:border-dark-dot-inactive text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums focus:border-brand-blue focus:ring-brand-blue">
+          </div>
+
+          <!-- Sound on Rating -->
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-brand-blue">volume_up</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">صوت عند التقييم</span>
+            </div>
+            <button type="button" role="switch" aria-checked="true" aria-label="تفعيل الصوت عند التقييم" onclick="toggleSwitch(this)" class="w-12 h-7 rounded-full bg-brand-blue p-1 flex items-center justify-end transition-colors duration-state-change">
+              <span class="w-5 h-5 rounded-full bg-dark-on-surface block"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACCOUNT -->
+      <section aria-label="الحساب" class="flex flex-col gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted px-gutter-xs">الحساب</span>
+        <div class="rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/40 dark:border-dark-dot-inactive/40 divide-y divide-light-dot-inactive/40 dark:divide-dark-dot-inactive/40">
+          <button type="button" onclick="showToast(&#39;تعديل الملف الشخصي&#39;)" class="w-full p-gutter-md flex items-center justify-between gap-gutter-md text-right">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">person_edit</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">تعديل الملف الشخصي</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">chevron_left</span>
+          </button>
+
+          <button type="button" onclick="showToast(&#39;تغيير كلمة المرور&#39;)" class="w-full p-gutter-md flex items-center justify-between gap-gutter-md text-right">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">lock_reset</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">تغيير كلمة المرور</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">chevron_left</span>
+          </button>
+
+          <button type="button" onclick="showToast(&#39;إدارة طرق الدفع للبائعين&#39;)" class="w-full p-gutter-md flex items-center justify-between gap-gutter-md text-right">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">credit_card</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">طرق الدفع</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">chevron_left</span>
+          </button>
+
+          <button type="button" onclick="showToast(&#39;طلب سحب الأرباح المتاحة&#39;)" class="w-full p-gutter-md flex items-center justify-between gap-gutter-md text-right">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green">account_balance_wallet</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">سحب الأرباح</span>
+            </span>
+            <span class="flex items-center gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-success-green tabular-nums">1,420 جنيه</span>
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">chevron_left</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SUPPORT -->
+      <section aria-label="الدعم والمساعدة" class="flex flex-col gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted px-gutter-xs">الدعم</span>
+        <div class="rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/40 dark:border-dark-dot-inactive/40 divide-y divide-light-dot-inactive/40 dark:divide-dark-dot-inactive/40">
+          <button type="button" onclick="showToast(&#39;فريق الدعم متاح على مدار الساعة&#39;)" class="w-full p-gutter-md flex items-center justify-between gap-gutter-md text-right">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">support_agent</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">تواصل معنا</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">chevron_left</span>
+          </button>
+
+          <button type="button" onclick="showToast(&#39;نموذج الإبلاغ عن مشكلة&#39;)" class="w-full p-gutter-md flex items-center justify-between gap-gutter-md text-right">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">bug_report</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">الإبلاغ عن مشكلة</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">chevron_left</span>
+          </button>
+
+          <button type="button" onclick="showToast(&#39;عرض سياسة الخصوصية&#39;)" class="w-full p-gutter-md flex items-center justify-between gap-gutter-md text-right">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">privacy_tip</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">سياسة الخصوصية</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">chevron_left</span>
+          </button>
+
+          <button type="button" onclick="showToast(&#39;عرض الشروط والأحكام&#39;)" class="w-full p-gutter-md flex items-center justify-between gap-gutter-md text-right">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">description</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">الشروط والأحكام</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">chevron_left</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- DANGER ZONE -->
+      <section aria-label="منطقة الخطر" class="flex flex-col gap-gutter-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-danger-red px-gutter-xs">منطقة الخطر</span>
+        <div class="rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-danger-red/40">
+          <button type="button" onclick="openDeleteModal()" class="w-full p-gutter-md flex items-center justify-between gap-gutter-md text-right text-danger-red">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-danger-red">delete_forever</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-danger-red">حذف الحساب</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-danger-red">chevron_left</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Delete Account Confirmation Dialog -->
+  <div id="delete-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" class="hidden fixed inset-0 z-50 bg-dark-surface/80 items-center justify-center p-page-margin">
+    <div class="w-full max-w-sm rounded-xl bg-light-surface dark:bg-dark-surface border border-danger-red/50 p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm text-danger-red">
+        <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">warning</span>
+        <h2 id="delete-modal-title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">تأكيد حذف الحساب</h2>
+      </div>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">هل أنت متأكد من رغبتك في حذف حسابك نهائياً؟ سيتم فقدان جميع الـ Decks وإحصائيات المذاكرة ورصيدك غير المسحوب.</p>
+      <div class="flex items-center gap-gutter-sm pt-gutter-xs">
+        <button type="button" onclick="closeDeleteModal()" class="flex-1 py-gutter-sm px-gutter-md rounded-md bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive dark:border-dark-dot-inactive text-light-on-surface dark:text-dark-on-surface">
+          <span data-design-text-token="body-md" class="font-body text-body-md">إلغاء</span>
+        </button>
+        <button type="button" onclick="confirmDeleteAccount()" class="flex-1 py-gutter-sm px-gutter-md rounded-md bg-danger-red text-on-premium-violet">
+          <span data-design-text-token="body-md" class="font-body text-body-md">نعم، احذف الحساب</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="settings-toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-gutter-lg py-gutter-sm rounded-full bg-dark-surface-subtle border border-brand-blue text-dark-on-surface items-center gap-gutter-sm">
+    <span class="material-symbols-outlined text-body-md text-brand-blue">info</span>
+    <span id="settings-toast-text" data-design-text-token="label-md" class="font-label text-label-md"></span>
+  </div>
+
+  <script>
+    function toggleSwitch(btn) {
+      const isChecked = btn.getAttribute('aria-checked') === 'true';
+      const next = !isChecked;
+      btn.setAttribute('aria-checked', String(next));
+      if (next) {
+        btn.classList.remove('bg-light-dot-inactive', 'dark:bg-dark-dot-inactive', 'justify-start');
+        btn.classList.add('bg-brand-blue', 'justify-end');
+      } else {
+        btn.classList.remove('bg-brand-blue', 'justify-end');
+        btn.classList.add('bg-light-dot-inactive', 'dark:bg-dark-dot-inactive', 'justify-start');
+      }
+    }
+
+    function toggleTheme(btn) {
+      toggleSwitch(btn);
+      const isDark = document.documentElement.classList.toggle('dark');
+      showToast(isDark ? 'تم تفعيل الوضع الليلي' : 'تم تفعيل الوضع النهاري');
+    }
+
+    document.getElementById('font-size-slider').addEventListener('input', (e) => {
+      const labels = { '1': 'صغير', '2': 'متوسط', '3': 'كبير' };
+      document.getElementById('font-size-label').textContent = labels[e.target.value] || 'متوسط';
+    });
+
+    function openDeleteModal() {
+      const modal = document.getElementById('delete-confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      const modal = document.getElementById('delete-confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmDeleteAccount() {
+      closeDeleteModal();
+      showToast('تم إرسال طلب حذف الحساب');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('settings-toast');
+      document.getElementById('settings-toast-text').textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2600);
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RCZ — ارفع محتواك للبيع</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c58171c8d7a8f4a8===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#4E8EF7',
+        'on-brand-blue': '#292929',
+        'premium-violet': '#8B5CF6',
+        'on-premium-violet': '#0F0F0F',
+        'success-green': '#22C55E',
+        'streak-orange': '#F97316',
+        'coin-gold': '#EAB308',
+        'danger-red': '#EF4444',
+        'exam-surface': '#12121A',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#F8F9FC',
+        'light-surface-subtle': '#EEF2F7',
+        'light-on-surface': '#111827',
+        'light-on-surface-muted': '#6B7280',
+        'light-dot-inactive': '#D1D5DB',
+        'dark-primary': '#4E8EF7',
+        'dark-on-primary': '#001A40',
+        'dark-surface': '#0F0F14',
+        'dark-surface-subtle': '#161822',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-muted': '#9CA3AF',
+        'dark-dot-inactive': '#374151',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-splash': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-splash-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'title-lg': ['24px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '300' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'spinner': '900ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'spinner': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'spinner': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@700&amp;family=Instrument+Sans:wght@300;400;500;700&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+
+  <main id="wizard-view" class="grid grid-cols-1 grid-rows-[auto_1fr_auto] min-h-screen w-full sm:max-w-md sm:mx-auto px-page-margin py-gutter-lg gap-gutter-lg">
+
+    <!-- Header & 3-Step Indicator -->
+    <header class="flex flex-col gap-gutter-md w-full min-w-0">
+      <div class="flex items-center justify-between gap-gutter-sm w-full">
+        <div class="flex items-center gap-gutter-xs min-w-0">
+          <a href="MarketplaceHome.html" aria-label="الرجوع" class="p-gutter-xs rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface shrink-0">
+            <span class="material-symbols-outlined text-body-lg">arrow_forward</span>
+          </a>
+          <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface truncate" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">ارفع محتواك للبيع</h1>
+        </div>
+
+        <button id="theme-toggle" type="button" aria-label="تبديل المظهر" class="p-gutter-xs rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface shrink-0">
+          <span id="theme-icon" class="material-symbols-outlined text-body-lg">light_mode</span>
+        </button>
+      </div>
+
+      <!-- 3-Step Indicator -->
+      <nav aria-label="خطوات الرفع" class="grid grid-cols-3 gap-gutter-xs w-full">
+        <button type="button" data-step-tab="0" class="rounded-md border-b-2 border-brand-blue bg-light-surface-subtle dark:bg-dark-surface-subtle py-gutter-sm px-gutter-xs text-center font-label text-label-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">١. التفاصيل</button>
+        <button type="button" data-step-tab="1" class="rounded-md border-b-2 border-transparent bg-light-surface-subtle dark:bg-dark-surface-subtle py-gutter-sm px-gutter-xs text-center font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">٢. الملف</button>
+        <button type="button" data-step-tab="2" class="rounded-md border-b-2 border-transparent bg-light-surface-subtle dark:bg-dark-surface-subtle py-gutter-sm px-gutter-xs text-center font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">٣. المراجعة</button>
+      </nav>
+    </header>
+
+    <!-- Step Panels -->
+    <section class="w-full min-w-0">
+
+      <!-- Step 1: Details -->
+      <div data-step-panel="0" class="flex flex-col gap-gutter-md w-full min-w-0">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="prod-title" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">عنوان المحتوى</label>
+          <input id="prod-title" type="text" value="ملخص التشريح العصبي المتكامل" placeholder="مثال: ملخص الكيمياء العضوية" class="w-full rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-brand-blue focus:ring-0" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="prod-subject" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">المادة الدراسية</label>
+          <select id="prod-subject" class="w-full rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-brand-blue focus:ring-0" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+            <option value="أحياء">أحياء</option>
+            <option value="رياضيات">رياضيات</option>
+            <option value="فيزياء">فيزياء</option>
+            <option value="علوم">علوم</option>
+            <option value="تاريخ">تاريخ</option>
+            <option value="لغة عربية">لغة عربية</option>
+            <option value="لغة إنجليزية">لغة إنجليزية</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="prod-desc" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">الوصف</label>
+          <textarea id="prod-desc" rows="3" placeholder="اشرح للطلاب محتوى الملخص أو المجموعة..." class="w-full rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-brand-blue focus:ring-0" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">ملخص شامل للجهاز العصبي المركزي والطرفي مع 120 بطاقة مراجعة ذكية.</textarea>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="prod-price" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">السعر (جنيه)</label>
+          <input id="prod-price" type="number" min="5" value="50" class="w-full rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums focus:border-brand-blue focus:ring-0">
+          <div class="flex items-center justify-between gap-gutter-sm flex-wrap pt-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">RCZ بتاخد 13% عمولة</span>
+            <span id="earnings-calc" data-design-text-token="label-md" class="font-label text-label-md text-success-green tabular-nums" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">هتستلم 43.50 جنيه من كل بيعة</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: File Upload -->
+      <div data-step-panel="1" class="hidden flex-col gap-gutter-md w-full min-w-0">
+        <label class="rounded-lg border-2 border-dashed border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-sm cursor-pointer hover:border-brand-blue">
+          <input type="file" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.apkg,.json">
+          <span class="material-symbols-outlined text-headline-lg text-light-primary dark:text-brand-blue">cloud_upload</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">ارفع الملف هنا</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">PDF, صور, Deck export • الحد الأقصى 50MB</span>
+        </label>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">صورة الغلاف (منفصلة)</span>
+          <label class="rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-md flex items-center justify-between cursor-pointer">
+            <input type="file" class="hidden" accept="image/*">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-light-primary dark:text-brand-blue">add_photo_alternate</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">اختر صورة الغلاف</span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary dark:text-brand-blue">تغيير</span>
+          </label>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">معاينة الغلاف والملف</span>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBp_UU-WmySRUPw8mUgwbmvqxxTPRwl-KlzvsQXV1wEwKxEQzNSZVlnHqlpwZOOQm4PYD6mWmTumDk3xJiH0N76HV6wMnqNYDRhXYsM_BKwOtHT1jmKI-t1mPMwL4owy1Wn_XHBpRq-o7q-M3RPFB7UdxbqItRZDS1vVgM8HYVbYa1E0qbI3pH8CZZOm0j8WJtDWplxKj0ERkYE1IIVuJjFCFZSyxVXCcARAi0xw8yLgA6xXeIzxR3s7pzRlP4" alt="معاينة الغلاف" class="w-full h-24 rounded-md object-cover" data-stitch-original-src="2a558237e0c2d061===../../images/market_anatomy_cover.jpg">
+            <div class="rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-sm flex flex-col items-center justify-center gap-gutter-xs text-center">
+              <span class="material-symbols-outlined text-title-lg text-success-green">description</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate w-full">neuro_anatomy.pdf</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Review & Agreement -->
+      <div data-step-panel="2" class="hidden flex-col gap-gutter-md w-full min-w-0">
+        <article class="rounded-lg border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-md flex flex-col gap-gutter-sm">
+          <h2 data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">ملخص المحتوى</h2>
+          <div class="flex items-center justify-between text-body-md">
+            <span class="text-light-on-surface-muted dark:text-dark-on-surface-muted">العنوان:</span>
+            <span id="sum-title" class="text-light-on-surface dark:text-dark-on-surface">ملخص التشريح العصبي المتكامل</span>
+          </div>
+          <div class="flex items-center justify-between text-body-md">
+            <span class="text-light-on-surface-muted dark:text-dark-on-surface-muted">المادة:</span>
+            <span id="sum-subject" class="text-light-on-surface dark:text-dark-on-surface">أحياء</span>
+          </div>
+          <div class="flex items-center justify-between text-body-md">
+            <span class="text-light-on-surface-muted dark:text-dark-on-surface-muted">السعر:</span>
+            <span id="sum-price" class="text-light-on-surface dark:text-dark-on-surface tabular-nums">50 جنيه</span>
+          </div>
+          <div class="flex items-center justify-between text-body-md border-t border-light-dot-inactive dark:border-dark-dot-inactive pt-gutter-xs">
+            <span class="text-light-on-surface-muted dark:text-dark-on-surface-muted">صافي ربحك:</span>
+            <span id="sum-earnings" class="text-success-green tabular-nums">43.50 جنيه</span>
+          </div>
+        </article>
+
+        <div class="rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-md max-h-32 overflow-y-auto flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">شروط البائعين في RCZ</span>
+          <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+            أقر بأن هذا المحتوى من إعدادي الشخصي ولا ينتهك حقوق الملكية الفكرية لأي طرف ثالث. تحصل منصة RCZ على عمولة 13% من كل عملية بيع لتغطية رسوم التشغيل والدفع الإلكتروني، ويتم تحويل الأرباح بعد انتهاء فترة ضمان الاسترداد (48 ساعة).
+          </p>
+        </div>
+
+        <label class="flex items-center gap-gutter-sm cursor-pointer">
+          <input id="agree-check" type="checkbox" checked class="rounded text-brand-blue">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">وافقت على الشروط والأحكام</span>
+        </label>
+      </div>
+
+    </section>
+
+    <!-- Wizard Footer CTA -->
+    <footer class="flex items-center gap-gutter-sm w-full pt-gutter-sm">
+      <button id="prev-step-btn" type="button" class="hidden rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive px-gutter-lg py-gutter-md font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">السابق</button>
+      <button id="next-step-btn" type="button" class="flex-1 rounded-md bg-brand-blue text-on-brand-blue py-gutter-md px-gutter-lg font-body text-body-md" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">التالي</button>
+      <button id="submit-btn" type="button" class="hidden flex-1 rounded-md bg-streak-orange text-on-brand-blue py-gutter-md px-gutter-lg font-body text-body-md" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">أرسل للمراجعة</button>
+    </footer>
+
+  </main>
+
+  <!-- Success State View -->
+  <section id="success-view" class="hidden min-h-screen w-full sm:max-w-md sm:mx-auto px-page-margin py-gutter-lg flex-col items-center justify-between text-center gap-gutter-lg">
+    <div aria-hidden="true"></div>
+    <div class="flex flex-col items-center gap-gutter-md">
+      <div class="w-16 h-16 rounded-full bg-success-green/20 flex items-center justify-center">
+        <span class="material-symbols-outlined text-headline-lg text-success-green">check_circle</span>
+      </div>
+      <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">اتبعت للمراجعة</h2>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">الإدارة هتراجعه خلال 24-48 ساعة</p>
+    </div>
+    <a href="MarketplaceHome.html" class="w-full rounded-md bg-brand-blue text-on-brand-blue py-gutter-md px-gutter-lg font-body text-body-md text-center" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">متابعة</a>
+  </section>
+
+  <script>
+    (function () {
+      var step = 0;
+      var tabs = document.querySelectorAll('[data-step-tab]');
+      var panels = document.querySelectorAll('[data-step-panel]');
+      var prevBtn = document.getElementById('prev-step-btn');
+      var nextBtn = document.getElementById('next-step-btn');
+      var submitBtn = document.getElementById('submit-btn');
+      var wizardView = document.getElementById('wizard-view');
+      var successView = document.getElementById('success-view');
+      var priceInput = document.getElementById('prod-price');
+      var earningsCalc = document.getElementById('earnings-calc');
+      var titleInput = document.getElementById('prod-title');
+      var subjectInput = document.getElementById('prod-subject');
+      var themeToggle = document.getElementById('theme-toggle');
+      var themeIcon = document.getElementById('theme-icon');
+
+      function updateCalc() {
+        var price = parseFloat(priceInput.value) || 0;
+        var net = (price * 0.87).toFixed(2);
+        earningsCalc.textContent = 'هتستلم ' + net + ' جنيه من كل بيعة';
+        document.getElementById('sum-title').textContent = titleInput.value || 'بدون عنوان';
+        document.getElementById('sum-subject').textContent = subjectInput.value;
+        document.getElementById('sum-price').textContent = price + ' جنيه';
+        document.getElementById('sum-earnings').textContent = net + ' جنيه';
+      }
+
+      function showStep(n) {
+        step = Math.max(0, Math.min(n, 2));
+        updateCalc();
+        tabs.forEach(function (t, i) {
+          t.classList.toggle('border-brand-blue', i === step);
+          t.classList.toggle('text-light-on-surface', i === step);
+          t.classList.toggle('dark:text-dark-on-surface', i === step);
+          t.classList.toggle('border-transparent', i !== step);
+          t.classList.toggle('text-light-on-surface-muted', i !== step);
+          t.classList.toggle('dark:text-dark-on-surface-muted', i !== step);
+        });
+        panels.forEach(function (p, i) {
+          p.classList.toggle('hidden', i !== step);
+          p.classList.toggle('flex', i === step);
+        });
+        prevBtn.classList.toggle('hidden', step === 0);
+        nextBtn.classList.toggle('hidden', step === 2);
+        submitBtn.classList.toggle('hidden', step !== 2);
+      }
+
+      tabs.forEach(function (t, i) { t.addEventListener('click', function () { showStep(i); }); });
+      prevBtn.addEventListener('click', function () { showStep(step - 1); });
+      nextBtn.addEventListener('click', function () { showStep(step + 1); });
+      submitBtn.addEventListener('click', function () {
+        wizardView.classList.add('hidden');
+        successView.classList.remove('hidden');
+        successView.classList.add('flex');
+      });
+
+      priceInput.addEventListener('input', updateCalc);
+      titleInput.addEventListener('input', updateCalc);
+      subjectInput.addEventListener('change', updateCalc);
+
+      themeToggle.addEventListener('click', function () {
+        var isDark = document.documentElement.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+      });
+    })();
+  </script>
+
+
+</body></html>

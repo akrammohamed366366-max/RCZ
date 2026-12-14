@@ -1,0 +1,223 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RCZ — اختر خطتك</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c58171c8d7a8f4a8===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#4E8EF7',
+        'on-brand-blue': '#292929',
+        'premium-violet': '#8B5CF6',
+        'on-premium-violet': '#0F0F0F',
+        'success-green': '#22C55E',
+        'streak-orange': '#F97316',
+        'coin-gold': '#EAB308',
+        'danger-red': '#EF4444',
+        'exam-surface': '#12121A',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#F8F9FC',
+        'light-surface-subtle': '#EEF2F7',
+        'light-on-surface': '#111827',
+        'light-on-surface-muted': '#6B7280',
+        'light-dot-inactive': '#D1D5DB',
+        'dark-primary': '#4E8EF7',
+        'dark-on-primary': '#001A40',
+        'dark-surface': '#0F0F14',
+        'dark-surface-subtle': '#161822',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-muted': '#9CA3AF',
+        'dark-dot-inactive': '#374151',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-splash': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-splash-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'title-lg': ['24px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '300' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'spinner': '900ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'spinner': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'spinner': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@700&amp;family=Instrument+Sans:wght@300;400;500;700&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+  <main class="grid grid-cols-1 grid-rows-[auto_1fr_auto] min-h-screen w-full sm:max-w-2xl sm:mx-auto px-page-margin py-gutter-lg gap-gutter-lg">
+
+    <!-- Header -->
+    <header class="flex flex-col gap-gutter-sm w-full min-w-0">
+      <div class="flex items-center justify-between w-full">
+        <button id="theme-toggle" type="button" aria-label="تبديل المظهر" class="p-gutter-sm rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+          <span id="theme-icon" class="material-symbols-outlined text-title-lg">light_mode</span>
+        </button>
+        <div aria-hidden="true"></div>
+      </div>
+
+      <div class="flex flex-col items-center text-center gap-gutter-xs w-full min-w-0">
+        <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface text-balance" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">اختر خطتك</h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">ابدأ مجاناً أو افتح كل الإمكانيات</p>
+      </div>
+    </header>
+
+    <!-- Plans Grid -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 items-stretch gap-gutter-lg w-full min-w-0">
+
+      <!-- FREE Card -->
+      <article class="rounded-lg border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-lg flex flex-col justify-between gap-gutter-lg h-full min-w-0">
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md border border-light-dot-inactive dark:border-dark-dot-inactive text-light-on-surface dark:text-dark-on-surface rounded-full px-gutter-md py-gutter-xs" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">مجاني</span>
+          </div>
+
+          <ul class="flex flex-col gap-gutter-sm">
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green shrink-0">check</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">3 Decks</span>
+            </li>
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green shrink-0">check</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">50 بطاقة</span>
+            </li>
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green shrink-0">check</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Spaced Repetition</span>
+            </li>
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green shrink-0">check</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">تحدي يومي</span>
+            </li>
+          </ul>
+        </div>
+
+        <button type="button" class="w-full py-gutter-md px-gutter-lg rounded-md border border-light-primary dark:border-brand-blue text-light-primary dark:text-brand-blue bg-transparent font-body text-body-md transition-colors duration-state-change ease-state-change" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+          <span data-design-text-token="body-md">ابدأ مجاناً</span>
+        </button>
+      </article>
+
+      <!-- PREMIUM Card -->
+      <article class="rounded-lg border-2 border-premium-violet bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-lg flex flex-col justify-between gap-gutter-lg h-full min-w-0 shadow-[0_0_28px_rgba(139,92,246,0.28)]">
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+            <span data-design-text-token="label-md" class="font-label text-label-md bg-premium-violet text-on-premium-violet rounded-full px-gutter-md py-gutter-xs" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">الأكثر شيوعاً</span>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">29 جنيه / شهر</span>
+          </div>
+
+          <ul class="flex flex-col gap-gutter-sm">
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green shrink-0">check</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">Decks غير محدودة</span>
+            </li>
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green shrink-0">check</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">بطاقات غير محدودة</span>
+            </li>
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green shrink-0">check</span>
+              <span class="material-symbols-outlined text-body-md text-premium-violet shrink-0">smart_toy</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">AI Card Generator</span>
+            </li>
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green shrink-0">check</span>
+              <span class="material-symbols-outlined text-body-md text-premium-violet shrink-0">photo_camera</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Scan &amp; Create</span>
+            </li>
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green shrink-0">check</span>
+              <span class="material-symbols-outlined text-body-md text-premium-violet shrink-0">group</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Study Groups</span>
+            </li>
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green shrink-0">check</span>
+              <span class="material-symbols-outlined text-body-md text-premium-violet shrink-0">emoji_events</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">مسابقات وبطولات</span>
+            </li>
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green shrink-0">check</span>
+              <span class="material-symbols-outlined text-body-md text-premium-violet shrink-0">storefront</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Marketplace</span>
+            </li>
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-success-green shrink-0">check</span>
+              <span class="material-symbols-outlined text-body-md text-premium-violet shrink-0">analytics</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">Smart Analytics</span>
+            </li>
+          </ul>
+        </div>
+
+        <button type="button" class="w-full py-gutter-md px-gutter-lg rounded-md bg-premium-violet text-on-premium-violet font-body text-body-md transition-colors duration-state-change ease-state-change" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+          <span data-design-text-token="body-md">ابتدأ Premium</span>
+        </button>
+      </article>
+
+    </section>
+
+    <!-- Footer skip link -->
+    <footer class="flex items-center justify-center w-full pb-gutter-sm">
+      <a href="#" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface hover:underline" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+        <span data-design-text-token="body-md">تخطي الآن</span>
+      </a>
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      var themeToggle = document.getElementById('theme-toggle');
+      var themeIcon = document.getElementById('theme-icon');
+      themeToggle.addEventListener('click', function () {
+        var root = document.documentElement;
+        var isDark = root.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+      });
+    })();
+  </script>
+
+
+</body></html>

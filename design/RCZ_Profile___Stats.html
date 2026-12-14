@@ -1,0 +1,310 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RCZ — الملف الشخصي</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c58171c8d7a8f4a8===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#4E8EF7',
+        'on-brand-blue': '#292929',
+        'premium-violet': '#8B5CF6',
+        'on-premium-violet': '#0F0F0F',
+        'success-green': '#22C55E',
+        'streak-orange': '#F97316',
+        'coin-gold': '#EAB308',
+        'danger-red': '#EF4444',
+        'exam-surface': '#12121A',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#F8F9FC',
+        'light-surface-subtle': '#EEF2F7',
+        'light-on-surface': '#111827',
+        'light-on-surface-muted': '#6B7280',
+        'light-dot-inactive': '#D1D5DB',
+        'dark-primary': '#4E8EF7',
+        'dark-on-primary': '#001A40',
+        'dark-surface': '#0F0F14',
+        'dark-surface-subtle': '#161822',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-muted': '#9CA3AF',
+        'dark-dot-inactive': '#374151',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-splash': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-splash-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'title-lg': ['24px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '300' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'spinner': '900ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'spinner': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'spinner': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@700&amp;family=Instrument+Sans:wght@300;400;500;700&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+
+  <main class="grid grid-cols-1 content-start min-h-screen w-full sm:max-w-md sm:mx-auto px-page-margin pt-gutter-lg pb-28 gap-gutter-lg">
+
+    <!-- Top Theme Toggle & Profile Header -->
+    <header class="flex flex-col items-center text-center gap-gutter-sm w-full min-w-0">
+      <div class="flex items-center justify-between w-full">
+        <button id="theme-toggle" type="button" aria-label="تبديل المظهر" class="p-gutter-xs rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span id="theme-icon" class="material-symbols-outlined text-body-lg">light_mode</span>
+        </button>
+        <button id="plan-toggle" type="button" class="font-label text-label-md text-light-primary dark:text-brand-blue hover:underline" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">معاينة Premium</button>
+      </div>
+
+      <div class="relative inline-flex">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBzDxb_P2_cfprgINCdbcFYIskUlKFF7nUtzG0--Rfv8dtv40E6J3ytcP-O5aSHa25sE_oOtojkBMOwTlD-Q2EF1ydNBZyEj4reWpvkpk-dfxPUIhk1bYDsXQPDgCgVdEn0GPzlmYYcrKyOZUWNgb6PoIxhPFwBFkWdr9_9GO5brNtQGJRHeQyvmnzqUap2lwr6Tx5NsO-rDuWRQRwaMqyQTVHsObR0j42Anp8CeRAI-8GjdBZXKTOilQ" alt="يوسف محمود" class="w-24 h-24 rounded-full object-cover border-2 border-brand-blue" data-stitch-original-src="c1c7bf7fb12f0732===../../images/avatar_student_1.jpg">
+        <button type="button" aria-label="تعديل الصورة" class="absolute bottom-0 left-0 w-8 h-8 rounded-full bg-brand-blue text-on-brand-blue flex items-center justify-center shadow-md">
+          <span class="material-symbols-outlined text-body-md">edit</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-gutter-xs">
+        <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">يوسف محمود</h1>
+        <span id="plan-badge" data-design-text-token="label-md" class="font-label text-label-md rounded-full border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted px-gutter-md py-gutter-xs">FREE</span>
+      </div>
+    </header>
+
+    <!-- 2x2 Stats Grid -->
+    <section aria-label="إحصائيات الطالب" class="grid grid-cols-2 gap-gutter-sm items-stretch w-full min-w-0">
+      <article class="rounded-lg border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+        <span class="material-symbols-outlined text-title-lg text-brand-blue">style</span>
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">1,480</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">إجمالي البطاقات</span>
+        </div>
+      </article>
+
+      <article class="rounded-lg border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+        <span class="material-symbols-outlined text-title-lg text-streak-orange" style="font-variation-settings: &#39;FILL&#39; 1;">local_fire_department</span>
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">21 يوم</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">أطول Streak</span>
+        </div>
+      </article>
+
+      <article class="rounded-lg border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+        <span class="material-symbols-outlined text-title-lg text-coin-gold" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">89%</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">دقة الإجابة</span>
+        </div>
+      </article>
+
+      <article class="rounded-lg border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+        <span class="material-symbols-outlined text-title-lg text-success-green" style="font-variation-settings: &#39;FILL&#39; 1;">emoji_events</span>
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">14</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">انتصارات المسابقات</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Badges Section -->
+    <section class="flex flex-col gap-gutter-sm w-full min-w-0">
+      <h2 data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">الإنجازات</h2>
+
+      <div class="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs w-full min-w-0">
+        <button type="button" data-badge-name="متعلم مثابر" data-badge-desc="أكملت 7 أيام متتالية من المراجعة اليومية." class="shrink-0 w-20 rounded-lg border border-streak-orange bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-sm flex flex-col items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-title-lg text-streak-orange" style="font-variation-settings: &#39;FILL&#39; 1;">local_fire_department</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate w-full text-center" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">7 أيام</span>
+        </button>
+
+        <button type="button" data-badge-name="قناص الإجابات" data-badge-desc="حققت دقة أعلى من 85% في 10 جلسات متتالية." class="shrink-0 w-20 rounded-lg border border-coin-gold bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-sm flex flex-col items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-title-lg text-coin-gold" style="font-variation-settings: &#39;FILL&#39; 1;">gps_fixed</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate w-full text-center" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">دقة 85%+</span>
+        </button>
+
+        <button type="button" data-badge-name="بطل التحديات" data-badge-desc="فزت في 10 مسابقات أمام زملائك." class="shrink-0 w-20 rounded-lg border border-brand-blue bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-sm flex flex-col items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-title-lg text-brand-blue" style="font-variation-settings: &#39;FILL&#39; 1;">military_tech</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface truncate w-full text-center" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">10 فوز</span>
+        </button>
+
+        <button type="button" data-badge-name="أسطورة الـ 100 يوم" data-badge-desc="غير مكتسب بعد — حافظ على Streak لمدة 100 يوم." class="shrink-0 w-20 rounded-lg border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-sm flex flex-col items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-title-lg text-light-on-surface-muted dark:text-dark-on-surface-muted">workspace_premium</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted truncate w-full text-center" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">100 يوم</span>
+        </button>
+      </div>
+
+      <div id="badge-detail" class="rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">
+        <span id="badge-title" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">متعلم مثابر</span>
+        <span id="badge-desc" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">أكملت 7 أيام متتالية من المراجعة اليومية.</span>
+      </div>
+    </section>
+
+    <!-- Seller Section -->
+    <section class="w-full min-w-0">
+      <article class="rounded-lg border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs">
+            <h2 data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">أنا بائع</h2>
+            <span class="material-symbols-outlined text-body-md text-success-green" style="font-variation-settings: &#39;FILL&#39; 1;">verified</span>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-success-green">Verified</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">إجمالي المبيعات</span>
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface tabular-nums" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">38 مبيعة</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">الأرباح</span>
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-success-green tabular-nums" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">1,490 جنيه</span>
+          </div>
+        </div>
+
+        <a href="../marketplace/UploadSell.html" class="w-full rounded-md border border-light-primary dark:border-brand-blue text-light-primary dark:text-brand-blue py-gutter-sm px-gutter-md text-center font-body text-body-md" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">إدارة منتجاتي</a>
+      </article>
+    </section>
+
+    <!-- Recent Activity Timeline -->
+    <section class="flex flex-col gap-gutter-sm w-full min-w-0">
+      <h2 data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">النشاط الأخير</h2>
+
+      <div class="flex flex-col gap-gutter-sm border-r-2 border-light-dot-inactive dark:border-dark-dot-inactive pr-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">أتممت مراجعة 30 بطاقة في تشريح الجهاز العصبي</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">منذ ساعتين</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">عملية بيع جديدة لملخص التفاضل (+30.45 جنيه)</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">أمس</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">فوز في مسابقة الكيمياء العضوية</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">منذ 3 أيام</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Account Actions -->
+    <footer class="flex flex-col items-center gap-gutter-sm w-full pt-gutter-xs">
+      <a href="#" class="w-full rounded-md border border-light-dot-inactive dark:border-dark-dot-inactive py-gutter-sm px-gutter-md text-center font-body text-body-md text-light-on-surface dark:text-dark-on-surface" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">إعدادات الحساب</a>
+
+      <a id="upgrade-cta" href="../plan-selection/PlanSelection.html" class="w-full rounded-md bg-premium-violet text-on-premium-violet py-gutter-md px-gutter-lg text-center font-body text-body-md shadow-[0_0_20px_rgba(139,92,246,0.28)]" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">ترقية لـ Premium</a>
+
+      <a href="../auth/LoginRegister.html" class="py-gutter-xs font-body text-body-md text-danger-red hover:underline" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">تسجيل الخروج</a>
+    </footer>
+
+  </main>
+
+  <!-- Bottom Navigation Bar (shared 5-item shell) -->
+  <nav aria-label="التنقل الرئيسي" class="fixed bottom-0 inset-x-0 z-30 border-t border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface dark:bg-dark-surface">
+    <div class="grid grid-cols-5 items-center w-full sm:max-w-md sm:mx-auto py-gutter-sm px-gutter-sm">
+      <a href="../home/HomeDashboard.html" class="flex flex-col items-center gap-gutter-xs text-light-on-surface-muted dark:text-dark-on-surface-muted min-w-0">
+        <span class="material-symbols-outlined text-body-lg">home</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md truncate">Home</span>
+      </a>
+      <a href="../decks/MyDecks.html" class="flex flex-col items-center gap-gutter-xs text-light-on-surface-muted dark:text-dark-on-surface-muted min-w-0">
+        <span class="material-symbols-outlined text-body-lg">style</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md truncate">Decks</span>
+      </a>
+      <a href="../marketplace/MarketplaceHome.html" class="flex flex-col items-center gap-gutter-xs text-light-on-surface-muted dark:text-dark-on-surface-muted min-w-0">
+        <span class="material-symbols-outlined text-body-lg">storefront</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md truncate">Marketplace</span>
+      </a>
+      <a href="../compete/Competitions.html" class="flex flex-col items-center gap-gutter-xs text-light-on-surface-muted dark:text-dark-on-surface-muted min-w-0">
+        <span class="material-symbols-outlined text-body-lg">emoji_events</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md truncate">Compete</span>
+      </a>
+      <a href="#" aria-current="page" class="flex flex-col items-center gap-gutter-xs text-light-primary dark:text-brand-blue min-w-0">
+        <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;">person</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md truncate">Profile</span>
+      </a>
+    </div>
+  </nav>
+
+  <script>
+    (function () {
+      var themeToggle = document.getElementById('theme-toggle');
+      var themeIcon = document.getElementById('theme-icon');
+      var planToggle = document.getElementById('plan-toggle');
+      var planBadge = document.getElementById('plan-badge');
+      var upgradeCta = document.getElementById('upgrade-cta');
+      var badgeTitle = document.getElementById('badge-title');
+      var badgeDesc = document.getElementById('badge-desc');
+      var isPremium = false;
+
+      themeToggle.addEventListener('click', function () {
+        var isDark = document.documentElement.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+      });
+
+      planToggle.addEventListener('click', function () {
+        isPremium = !isPremium;
+        if (isPremium) {
+          planBadge.textContent = 'PREMIUM';
+          planBadge.className = 'font-label text-label-md rounded-full bg-premium-violet text-on-premium-violet px-gutter-md py-gutter-xs shadow-[0_0_16px_rgba(139,92,246,0.45)]';
+          upgradeCta.classList.add('hidden');
+          planToggle.textContent = 'معاينة Free';
+        } else {
+          planBadge.textContent = 'FREE';
+          planBadge.className = 'font-label text-label-md rounded-full border border-light-dot-inactive dark:border-dark-dot-inactive bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted px-gutter-md py-gutter-xs';
+          upgradeCta.classList.remove('hidden');
+          planToggle.textContent = 'معاينة Premium';
+        }
+      });
+
+      document.querySelectorAll('[data-badge-name]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          badgeTitle.textContent = btn.getAttribute('data-badge-name');
+          badgeDesc.textContent = btn.getAttribute('data-badge-desc');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

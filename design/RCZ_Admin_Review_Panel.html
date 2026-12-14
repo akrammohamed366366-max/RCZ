@@ -1,0 +1,787 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RCZ Admin — لوحة مراجعة المحتوى</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c58171c8d7a8f4a8===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#4E8EF7',
+        'on-brand-blue': '#292929',
+        'premium-violet': '#8B5CF6',
+        'on-premium-violet': '#0F0F0F',
+        'success-green': '#22C55E',
+        'streak-orange': '#F97316',
+        'coin-gold': '#EAB308',
+        'danger-red': '#EF4444',
+        'exam-surface': '#12121A',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#F8F9FC',
+        'light-surface-subtle': '#EEF2F7',
+        'light-on-surface': '#111827',
+        'light-on-surface-muted': '#6B7280',
+        'light-dot-inactive': '#D1D5DB',
+        'dark-primary': '#4E8EF7',
+        'dark-on-primary': '#001A40',
+        'dark-surface': '#0F0F14',
+        'dark-surface-subtle': '#161822',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-muted': '#9CA3AF',
+        'dark-dot-inactive': '#374151',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-splash': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-splash-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'title-lg': ['24px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '300' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'spinner': '900ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'spinner': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'spinner': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@700&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&amp;family=Instrument+Sans:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    body {
+      font-family: "IBM Plex Sans Arabic", "Instrument Sans", sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface antialiased selection:bg-brand-blue selection:text-on-brand-blue">
+  <div class="min-h-screen flex bg-light-surface dark:bg-dark-surface">
+    <!-- Sidebar Navigation -->
+    <aside class="w-56 shrink-0 min-h-screen bg-light-surface-subtle dark:bg-dark-surface-subtle border-l border-light-dot-inactive/60 dark:border-dark-dot-inactive/60 flex flex-col justify-between p-gutter-md">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Brand Mark -->
+        <div class="flex items-center gap-gutter-sm px-gutter-sm pt-gutter-sm">
+          <div class="w-10 h-10 rounded-md bg-brand-blue text-on-brand-blue flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">shield_person</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface leading-none">RCZ Admin</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">لوحة الإدارة</span>
+          </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav aria-label="القائمة الرئيسية" class="flex flex-col gap-gutter-xs">
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface dark:hover:bg-dark-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg">dashboard</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Dashboard</span>
+          </a>
+
+          <a href="#" aria-current="page" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-brand-blue text-on-brand-blue transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;">fact_check</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md">طلبات المراجعة</span>
+            </span>
+            <span id="sidebar-pending-badge" data-design-text-token="label-md" class="font-label text-label-md px-gutter-sm py-0.5 rounded-full bg-dark-surface text-dark-on-surface tabular-nums">12</span>
+          </a>
+
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface dark:hover:bg-dark-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg">inventory_2</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">المحتوى المنشور</span>
+          </a>
+
+          <a href="#" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface dark:hover:bg-dark-surface transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg">flag</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md">البلاغات</span>
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-sm py-0.5 rounded-full bg-danger-red text-on-premium-violet tabular-nums">4</span>
+          </a>
+
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface dark:hover:bg-dark-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg">group</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">المستخدمون</span>
+          </a>
+
+          <a href="#" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:bg-light-surface dark:hover:bg-dark-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg">settings</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">الإعدادات</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="pt-gutter-md border-t border-light-dot-inactive/60 dark:border-dark-dot-inactive/60 flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm px-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBzDxb_P2_cfprgINCdbcFYIskUlKFF7nUtzG0--Rfv8dtv40E6J3ytcP-O5aSHa25sE_oOtojkBMOwTlD-Q2EF1ydNBZyEj4reWpvkpk-dfxPUIhk1bYDsXQPDgCgVdEn0GPzlmYYcrKyOZUWNgb6PoIxhPFwBFkWdr9_9GO5brNtQGJRHeQyvmnzqUap2lwr6Tx5NsO-rDuWRQRwaMqyQTVHsObR0j42Anp8CeRAI-8GjdBZXKTOilQ" alt="صورة المشرف طارق المنصور" class="w-9 h-9 rounded-full object-cover shrink-0" data-stitch-original-src="c1c7bf7fb12f0732===../../images/avatar_student_1.jpg">
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface truncate">م. طارق المنصور</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">مشرف محتوى أول</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Header -->
+      <header class="h-20 px-gutter-lg border-b border-light-dot-inactive/60 dark:border-dark-dot-inactive/60 bg-light-surface dark:bg-dark-surface flex items-center justify-between gap-gutter-lg shrink-0">
+        <div class="flex items-center gap-gutter-md">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">طلبات المراجعة</h1>
+          <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-sm py-gutter-xs rounded-full bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface-muted dark:text-dark-on-surface-muted">فحص المحتوى قبل النشر</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <!-- Admin Identity -->
+          <div class="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full bg-light-surface-subtle dark:bg-dark-surface-subtle">
+            <span class="material-symbols-outlined text-body-md text-brand-blue" style="font-variation-settings: &#39;FILL&#39; 1;">verified_user</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">RCZ Admin</span>
+            <span class="text-light-dot-inactive dark:text-dark-dot-inactive">•</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">م. طارق المنصور</span>
+          </div>
+
+          <!-- Theme Toggle -->
+          <button id="theme-toggle" type="button" aria-label="تبديل المظهر" class="w-10 h-10 rounded-md bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface hover:bg-light-dot-inactive/40 dark:hover:bg-dark-dot-inactive/40 flex items-center justify-center transition-colors duration-state-change">
+            <span id="theme-icon" class="material-symbols-outlined text-body-lg">light_mode</span>
+          </button>
+
+          <!-- Logout Button -->
+          <button type="button" onclick="showToast(&#39;تم تسجيل الخروج بنجاح&#39;, &#39;info&#39;)" class="flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md border border-danger-red/40 text-danger-red hover:bg-danger-red/10 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md">logout</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">تسجيل الخروج</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 min-w-0 p-gutter-lg pb-24 flex flex-col gap-gutter-lg">
+        <!-- Stats Row -->
+        <section aria-label="إحصائيات اليوم" class="grid grid-cols-4 gap-gutter-md items-stretch">
+          <div class="h-full p-gutter-lg rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/40 dark:border-dark-dot-inactive/40 flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">إجمالي المبيعات اليوم</span>
+              <span class="material-symbols-outlined text-body-lg text-brand-blue">payments</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">18,450 جنيه</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-success-green tabular-nums">+14.2%</span>
+            </div>
+          </div>
+
+          <div class="h-full p-gutter-lg rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/40 dark:border-dark-dot-inactive/40 flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">عمولة RCZ اليوم</span>
+              <span class="material-symbols-outlined text-body-lg text-success-green">account_balance_wallet</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">2,398 جنيه</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">13%</span>
+            </div>
+          </div>
+
+          <div class="h-full p-gutter-lg rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/40 dark:border-dark-dot-inactive/40 flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">طلبات معلقة</span>
+              <span class="material-symbols-outlined text-body-lg text-streak-orange">pending_actions</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span id="stat-pending-count" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">12</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-streak-orange">أولوية عالية</span>
+            </div>
+          </div>
+
+          <div class="h-full p-gutter-lg rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/40 dark:border-dark-dot-inactive/40 flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">مستخدمون جدد</span>
+              <span class="material-symbols-outlined text-body-lg text-premium-violet">person_add</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">348</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-success-green tabular-nums">+22%</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Review Queue Section -->
+        <section aria-label="قائمة المراجعة" class="rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/40 dark:border-dark-dot-inactive/40 overflow-hidden flex flex-col">
+          <!-- Queue Toolbar -->
+          <div class="p-gutter-lg border-b border-light-dot-inactive/60 dark:border-dark-dot-inactive/60 flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">قائمة انتظار المراجعة</h2>
+              <span id="queue-pending-pill" data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-streak-orange text-on-premium-violet tabular-nums">12 في الانتظار</span>
+              <span id="queue-rejected-pill" data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-danger-red text-on-premium-violet tabular-nums">3 مرفوض</span>
+            </div>
+
+            <div class="flex items-center gap-gutter-sm">
+              <div class="relative">
+                <span class="material-symbols-outlined text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                <input id="queue-search" type="search" placeholder="ابحث بعنوان المحتوى أو البائع..." class="w-64 pr-10 pl-gutter-md py-gutter-sm rounded-md bg-light-surface dark:bg-dark-surface border border-light-dot-inactive dark:border-dark-dot-inactive text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted focus:border-brand-blue focus:ring-brand-blue">
+              </div>
+              <select id="subject-filter" aria-label="تصفية حسب المادة" class="px-gutter-md py-gutter-sm rounded-md bg-light-surface dark:bg-dark-surface border border-light-dot-inactive dark:border-dark-dot-inactive text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-brand-blue focus:ring-brand-blue">
+                <option value="all">كل المواد</option>
+                <option value="رياضيات">رياضيات</option>
+                <option value="أحياء">أحياء</option>
+                <option value="فيزياء">فيزياء</option>
+                <option value="تشريح">تشريح</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Submissions Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-right border-collapse">
+              <thead>
+                <tr class="border-b border-light-dot-inactive/60 dark:border-dark-dot-inactive/60 bg-light-surface/60 dark:bg-dark-surface/60">
+                  <th class="py-gutter-md px-gutter-md text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-md">المحتوى</th>
+                  <th class="py-gutter-md px-gutter-sm text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-md">البائع</th>
+                  <th class="py-gutter-md px-gutter-sm text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-md">المادة</th>
+                  <th class="py-gutter-md px-gutter-sm text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-md">تاريخ الإرسال</th>
+                  <th class="py-gutter-md px-gutter-sm text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-md">السعر</th>
+                  <th class="py-gutter-md px-gutter-sm text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-md">فحص AI</th>
+                  <th class="py-gutter-md px-gutter-md text-light-on-surface-muted dark:text-dark-on-surface-muted font-label text-label-md">الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="review-table-body" class="divide-y divide-light-dot-inactive/40 dark:divide-dark-dot-inactive/40">
+                <!-- Row 1 -->
+                <tr data-row-id="sub-1" data-subject="رياضيات" class="hover:bg-light-surface/50 dark:hover:bg-dark-surface/50 transition-colors duration-state-change">
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDDn0iVFJkxy4dJL4UR8EFtLtqWBkeP4D-wxrF_PPpNmSQjoefeikR_yFdkFBTUgt3FiVUQt8fCY--MVtiMSdX5mlH2n6jg1enUOHPr9sbxHr8-ktpsa-TAVs-9WBogfQHgvidbMIj1rnIyW2jOyTyfEmgx66Wp9riuqTEU84InRnokyoNVGW87g6Uk8wAEsr-PHwpR6Q0xw84IleJNLjE7t46t523lh7XIte7ZkmNOHGLdvafSy9uLO9ZwHwgO" alt="ملخص التفاضل والتكامل المتقدم" class="w-12 h-12 rounded-md object-cover shrink-0" data-stitch-original-src="c9d48ebd38afa67c===../../images/market_calculus_cover.jpg">
+                      <div class="flex flex-col min-w-0">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">ملخص التفاضل والتكامل المتقدم</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">PDF • 48 صفحة • 14.2 MB</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDTaNKUcapsOrzidVgv96bZCZIQoTZ1xSwZLh_yHFmDNEPdQp8cW7RBAjUd-EfZsFvH0llNh4DwWOKUA8B0txtv48gMKielC-S3wpwdQzPkJLfkU8IgrrFDGsjFnq1c8BBHd1EA3l_C3u35lZQt9SVn01EDPOVtaDASJIUorZWMYs3trPe5psPDoHdbzAS0fHRP5M5QYLDk2WHAQDIfLVKzriASYpg_CcIlZIwPpLvUS2JSMP2k4CWldw" alt="أحمد سامي" class="w-8 h-8 rounded-full object-cover shrink-0" data-stitch-original-src="4e48c0af8365a6b4===../../images/avatar_student_2.jpg">
+                      <div class="flex flex-col">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">أحمد سامي</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-brand-blue flex items-center gap-1">
+                          <span class="material-symbols-outlined text-label-md" style="font-variation-settings: &#39;FILL&#39; 1;">verified</span>
+                          Verified
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-sm py-gutter-xs rounded-full bg-brand-blue/15 text-brand-blue">رياضيات</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">منذ 18 دقيقة</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-success-green tabular-nums">120 جنيه</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-success-green flex items-center gap-1">
+                      <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+                      سليم (4%)
+                    </span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-xs">
+                      <button type="button" onclick="openReviewModal(&#39;sub-1&#39;)" class="px-gutter-sm py-gutter-xs rounded-md bg-light-surface dark:bg-dark-surface border border-light-dot-inactive dark:border-dark-dot-inactive text-light-on-surface dark:text-dark-on-surface hover:border-brand-blue transition-colors duration-state-change flex items-center gap-1">
+                        <span class="material-symbols-outlined text-body-md">visibility</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">معاينة</span>
+                      </button>
+                      <button type="button" onclick="handleDecision(&#39;sub-1&#39;, &#39;approved&#39;)" class="px-gutter-sm py-gutter-xs rounded-md bg-success-green text-on-premium-violet hover:opacity-90 transition-opacity duration-state-change flex items-center gap-1">
+                        <span class="material-symbols-outlined text-body-md">check</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">قبول</span>
+                      </button>
+                      <button type="button" onclick="openReviewModal(&#39;sub-1&#39;, true)" class="px-gutter-sm py-gutter-xs rounded-md bg-danger-red text-on-premium-violet hover:opacity-90 transition-opacity duration-state-change flex items-center gap-1">
+                        <span class="material-symbols-outlined text-body-md">close</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">رفض</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 2 -->
+                <tr data-row-id="sub-2" data-subject="أحياء" class="hover:bg-light-surface/50 dark:hover:bg-dark-surface/50 transition-colors duration-state-change">
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrArubp1uiePuhnW1y2GLdK9gwAtlQY3SjkG8o--CMIsel7jxLVLoxOulyWSiz68mfCVmCrffccF2QsTllzAQYb-TKU7QVNIePDJkVppVnSPprPA1hwWyHW2axJA1Aj98OqfeH32FO_axm9bFfYe2FUahFZocLxT8dczgosTmpH3G75qdh1DtukpizdVkag1m7m49K8bmJdD3qEUMtn4G2sdPIneywmyUwWTe1WOMu70Ekp4vbcUYpOzAQSdyUc" alt="بطاقات الوراثة الجزيئية والخلايا" class="w-12 h-12 rounded-md object-cover shrink-0" data-stitch-original-src="b92eda1261dbfe07===../../images/market_biology_cover.jpg">
+                      <div class="flex flex-col min-w-0">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">بطاقات الوراثة الجزيئية والخلايا</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">Deck • 160 بطاقة • 6.8 MB</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrCtedQ8ofcWyGX1jKxBRu591wokVNYy04nwHWaW33WvZzJKLXhc1Fcle8f-Z0XqIMMtrQMgufI_pAAKPxyYm8B4ehKwQW2FwmkuDoR6bSRVMY2S6Xyzo69pDt0YHQvlhHI_eFkkOLH3DN0YAs_P8wNyFE42iQwF-9Eb2EBTVMIAuQEEKP7gQ5_4LgS4-UPo7AKIS1LJgt62lrCSmYOOXNMi9P-VGVZbhCF4TXNBfQqP-EccdIhnPJ6CQg" alt="سارة نبيل" class="w-8 h-8 rounded-full object-cover shrink-0" data-stitch-original-src="7fcf3bc905ba2bd9===../../images/avatar_student_3.jpg">
+                      <div class="flex flex-col">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">سارة نبيل</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-coin-gold flex items-center gap-1">
+                          <span class="material-symbols-outlined text-label-md" style="font-variation-settings: &#39;FILL&#39; 1;">workspace_premium</span>
+                          Elite
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-sm py-gutter-xs rounded-full bg-success-green/15 text-success-green">أحياء</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">منذ ساعة</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-success-green tabular-nums">95 جنيه</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-coin-gold flex items-center gap-1">
+                      <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">warning</span>
+                      تشابه 28%
+                    </span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-xs">
+                      <button type="button" onclick="openReviewModal(&#39;sub-2&#39;)" class="px-gutter-sm py-gutter-xs rounded-md bg-light-surface dark:bg-dark-surface border border-light-dot-inactive dark:border-dark-dot-inactive text-light-on-surface dark:text-dark-on-surface hover:border-brand-blue transition-colors duration-state-change flex items-center gap-1">
+                        <span class="material-symbols-outlined text-body-md">visibility</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">معاينة</span>
+                      </button>
+                      <button type="button" onclick="handleDecision(&#39;sub-2&#39;, &#39;approved&#39;)" class="px-gutter-sm py-gutter-xs rounded-md bg-success-green text-on-premium-violet hover:opacity-90 transition-opacity duration-state-change flex items-center gap-1">
+                        <span class="material-symbols-outlined text-body-md">check</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">قبول</span>
+                      </button>
+                      <button type="button" onclick="openReviewModal(&#39;sub-2&#39;, true)" class="px-gutter-sm py-gutter-xs rounded-md bg-danger-red text-on-premium-violet hover:opacity-90 transition-opacity duration-state-change flex items-center gap-1">
+                        <span class="material-symbols-outlined text-body-md">close</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">رفض</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 3 -->
+                <tr data-row-id="sub-3" data-subject="فيزياء" class="hover:bg-light-surface/50 dark:hover:bg-dark-surface/50 transition-colors duration-state-change">
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrCa6CUuPPy7_0zfEoia6zpBg5NjaGLLMgDsHkqnbk4jwEEGPCmjjDjb-szYXVS6aD2Mr2_RFSFBUj1tJ8F7pwbzEHaQVloI5MQZHlDKhIZhmMdc-6VaMuNpU1TA0anS736SEjHSJYSsaJ1xeLYJAQjETzK_8sLYAx0NBmy7VoqeyKZLZ90CMznlX9V3orQwzziCzinlP4TRFwy8n4Uu3Ix7YFKiIu7VdhToE1kvRd6wp8fz3ZXyVcMi8wQxwCE" alt="بنك مسائل الكهرومغناطيسية" class="w-12 h-12 rounded-md object-cover shrink-0" data-stitch-original-src="c65c4e206587ef62===../../images/market_physics_cover.jpg">
+                      <div class="flex flex-col min-w-0">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">بنك مسائل الكهرومغناطيسية</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">PDF • 72 صفحة • 21.5 MB</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrBzDxb_P2_cfprgINCdbcFYIskUlKFF7nUtzG0--Rfv8dtv40E6J3ytcP-O5aSHa25sE_oOtojkBMOwTlD-Q2EF1ydNBZyEj4reWpvkpk-dfxPUIhk1bYDsXQPDgCgVdEn0GPzlmYYcrKyOZUWNgb6PoIxhPFwBFkWdr9_9GO5brNtQGJRHeQyvmnzqUap2lwr6Tx5NsO-rDuWRQRwaMqyQTVHsObR0j42Anp8CeRAI-8GjdBZXKTOilQ" alt="يوسف الشريف" class="w-8 h-8 rounded-full object-cover shrink-0" data-stitch-original-src="c1c7bf7fb12f0732===../../images/avatar_student_1.jpg">
+                      <div class="flex flex-col">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">يوسف الشريف</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted flex items-center gap-1">
+                          <span class="material-symbols-outlined text-label-md">new_releases</span>
+                          New
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-sm py-gutter-xs rounded-full bg-premium-violet text-on-premium-violet">فيزياء</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">منذ 3 ساعات</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-success-green tabular-nums">145 جنيه</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-success-green flex items-center gap-1">
+                      <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+                      سليم (2%)
+                    </span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-xs">
+                      <button type="button" onclick="openReviewModal(&#39;sub-3&#39;)" class="px-gutter-sm py-gutter-xs rounded-md bg-light-surface dark:bg-dark-surface border border-light-dot-inactive dark:border-dark-dot-inactive text-light-on-surface dark:text-dark-on-surface hover:border-brand-blue transition-colors duration-state-change flex items-center gap-1">
+                        <span class="material-symbols-outlined text-body-md">visibility</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">معاينة</span>
+                      </button>
+                      <button type="button" onclick="handleDecision(&#39;sub-3&#39;, &#39;approved&#39;)" class="px-gutter-sm py-gutter-xs rounded-md bg-success-green text-on-premium-violet hover:opacity-90 transition-opacity duration-state-change flex items-center gap-1">
+                        <span class="material-symbols-outlined text-body-md">check</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">قبول</span>
+                      </button>
+                      <button type="button" onclick="openReviewModal(&#39;sub-3&#39;, true)" class="px-gutter-sm py-gutter-xs rounded-md bg-danger-red text-on-premium-violet hover:opacity-90 transition-opacity duration-state-change flex items-center gap-1">
+                        <span class="material-symbols-outlined text-body-md">close</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">رفض</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 4 -->
+                <tr data-row-id="sub-4" data-subject="تشريح" class="hover:bg-light-surface/50 dark:hover:bg-dark-surface/50 transition-colors duration-state-change">
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrBp_UU-WmySRUPw8mUgwbmvqxxTPRwl-KlzvsQXV1wEwKxEQzNSZVlnHqlpwZOOQm4PYD6mWmTumDk3xJiH0N76HV6wMnqNYDRhXYsM_BKwOtHT1jmKI-t1mPMwL4owy1Wn_XHBpRq-o7q-M3RPFB7UdxbqItRZDS1vVgM8HYVbYa1E0qbI3pH8CZZOm0j8WJtDWplxKj0ERkYE1IIVuJjFCFZSyxVXCcARAi0xw8yLgA6xXeIzxR3s7pzRlP4" alt="أطلس تشريح الجهاز العصبي" class="w-12 h-12 rounded-md object-cover shrink-0" data-stitch-original-src="2a558237e0c2d061===../../images/market_anatomy_cover.jpg">
+                      <div class="flex flex-col min-w-0">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">أطلس تشريح الجهاز العصبي</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">Deck • 210 بطاقة • 18.4 MB</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDTaNKUcapsOrzidVgv96bZCZIQoTZ1xSwZLh_yHFmDNEPdQp8cW7RBAjUd-EfZsFvH0llNh4DwWOKUA8B0txtv48gMKielC-S3wpwdQzPkJLfkU8IgrrFDGsjFnq1c8BBHd1EA3l_C3u35lZQt9SVn01EDPOVtaDASJIUorZWMYs3trPe5psPDoHdbzAS0fHRP5M5QYLDk2WHAQDIfLVKzriASYpg_CcIlZIwPpLvUS2JSMP2k4CWldw" alt="د. عمر حسام" class="w-8 h-8 rounded-full object-cover shrink-0" data-stitch-original-src="4e48c0af8365a6b4===../../images/avatar_student_2.jpg">
+                      <div class="flex flex-col">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">د. عمر حسام</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md text-brand-blue flex items-center gap-1">
+                          <span class="material-symbols-outlined text-label-md" style="font-variation-settings: &#39;FILL&#39; 1;">verified</span>
+                          Verified
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-sm py-gutter-xs rounded-full bg-streak-orange/15 text-streak-orange">تشريح</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">اليوم، 09:15 ص</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-success-green tabular-nums">180 جنيه</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-sm">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-success-green flex items-center gap-1">
+                      <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+                      سليم (1%)
+                    </span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-xs">
+                      <button type="button" onclick="openReviewModal(&#39;sub-4&#39;)" class="px-gutter-sm py-gutter-xs rounded-md bg-light-surface dark:bg-dark-surface border border-light-dot-inactive dark:border-dark-dot-inactive text-light-on-surface dark:text-dark-on-surface hover:border-brand-blue transition-colors duration-state-change flex items-center gap-1">
+                        <span class="material-symbols-outlined text-body-md">visibility</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">معاينة</span>
+                      </button>
+                      <button type="button" onclick="handleDecision(&#39;sub-4&#39;, &#39;approved&#39;)" class="px-gutter-sm py-gutter-xs rounded-md bg-success-green text-on-premium-violet hover:opacity-90 transition-opacity duration-state-change flex items-center gap-1">
+                        <span class="material-symbols-outlined text-body-md">check</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">قبول</span>
+                      </button>
+                      <button type="button" onclick="openReviewModal(&#39;sub-4&#39;, true)" class="px-gutter-sm py-gutter-xs rounded-md bg-danger-red text-on-premium-violet hover:opacity-90 transition-opacity duration-state-change flex items-center gap-1">
+                        <span class="material-symbols-outlined text-body-md">close</span>
+                        <span data-design-text-token="label-md" class="font-label text-label-md">رفض</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Review Modal -->
+  <div id="review-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="hidden fixed inset-0 z-50 bg-dark-surface/80 items-center justify-center p-gutter-xl">
+    <div class="w-full max-w-4xl rounded-xl bg-light-surface dark:bg-dark-surface border border-light-dot-inactive dark:border-dark-dot-inactive overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Modal Header -->
+      <div class="px-gutter-lg py-gutter-md border-b border-light-dot-inactive/60 dark:border-dark-dot-inactive/60 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-title-lg text-brand-blue">preview</span>
+          <h3 id="modal-title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">معاينة المحتوى</h3>
+        </div>
+        <button type="button" onclick="closeReviewModal()" aria-label="إغلاق المعاينة" class="w-9 h-9 rounded-md bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface flex items-center justify-center">
+          <span class="material-symbols-outlined text-body-lg">close</span>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-gutter-lg overflow-y-auto grid grid-cols-12 gap-gutter-lg">
+        <!-- File / Card Preview (7 cols) -->
+        <div class="col-span-7 flex flex-col gap-gutter-md">
+          <div class="rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/60 dark:border-dark-dot-inactive/60 p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span id="modal-file-meta" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-muted dark:text-dark-on-surface-muted">PDF • صفحة 1 من 48</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-sm py-gutter-xs rounded-full bg-brand-blue/15 text-brand-blue">معاينة كاملة</span>
+            </div>
+
+            <div class="rounded-md bg-light-surface dark:bg-dark-surface border border-light-dot-inactive/40 dark:border-dark-dot-inactive/40 p-gutter-lg flex flex-col gap-gutter-md">
+              <img id="modal-cover-img" src="https://lh3.googleusercontent.com/aida/ALJJyrDDn0iVFJkxy4dJL4UR8EFtLtqWBkeP4D-wxrF_PPpNmSQjoefeikR_yFdkFBTUgt3FiVUQt8fCY--MVtiMSdX5mlH2n6jg1enUOHPr9sbxHr8-ktpsa-TAVs-9WBogfQHgvidbMIj1rnIyW2jOyTyfEmgx66Wp9riuqTEU84InRnokyoNVGW87g6Uk8wAEsr-PHwpR6Q0xw84IleJNLjE7t46t523lh7XIte7ZkmNOHGLdvafSy9uLO9ZwHwgO" alt="غلاف المحتوى" class="w-full h-44 object-cover rounded-md" data-stitch-original-src="c9d48ebd38afa67c===../../images/market_calculus_cover.jpg">
+              <div class="flex flex-col gap-gutter-xs">
+                <span id="modal-preview-heading" data-design-text-token="body-lg" class="font-body text-body-lg font-bold text-light-on-surface dark:text-dark-on-surface">نموذج الشرح والبطاقات</span>
+                <p id="modal-preview-body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">يتضمن الملف ملخصاً منظماً للقوانين الأساسية مع أمثلة محلولة خطوة بخطوة وبطاقات مراجعة سريعة للامتحان النهائي بدون أي روابط خارجية أو بيانات تواصل.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Checks & Decision Panel (5 cols) -->
+        <div class="col-span-5 flex flex-col gap-gutter-md">
+          <!-- AI Check Results -->
+          <div class="rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/60 dark:border-dark-dot-inactive/60 p-gutter-md flex flex-col gap-gutter-sm">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">نتائج الفحص التلقائي (AI)</span>
+
+            <div class="flex items-center justify-between p-gutter-sm rounded-md bg-light-surface dark:bg-dark-surface">
+              <span class="flex items-center gap-gutter-xs text-success-green">
+                <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md">لا توجد بيانات تواصل</span>
+              </span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-success-green">اجتاز</span>
+            </div>
+
+            <div id="modal-similarity-row" class="flex items-center justify-between p-gutter-sm rounded-md bg-light-surface dark:bg-dark-surface">
+              <span id="modal-similarity-label" class="flex items-center gap-gutter-xs text-success-green">
+                <span id="modal-similarity-icon" class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">verified</span>
+                <span id="modal-similarity-text" data-design-text-token="body-md" class="font-body text-body-md">أصالة المحتوى عالية</span>
+              </span>
+              <span id="modal-plagiarism-score" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface tabular-nums">4% تشابه</span>
+            </div>
+          </div>
+
+          <!-- Reject Reason Field -->
+          <div class="rounded-lg bg-light-surface-subtle dark:bg-dark-surface-subtle border border-light-dot-inactive/60 dark:border-dark-dot-inactive/60 p-gutter-md flex flex-col gap-gutter-sm">
+            <label for="reject-reason" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">سبب الرفض (مطلوب عند الرفض فقط)</label>
+            <select id="reject-reason" class="w-full px-gutter-md py-gutter-sm rounded-md bg-light-surface dark:bg-dark-surface border border-light-dot-inactive dark:border-dark-dot-inactive text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-danger-red focus:ring-danger-red">
+              <option value>اختر سبب الرفض...</option>
+              <option value="محتوى مكرر">محتوى مكرر</option>
+              <option value="بيانات تواصل موجودة">بيانات تواصل موجودة</option>
+              <option value="جودة منخفضة">جودة منخفضة</option>
+              <option value="محتوى مخالف">محتوى مخالف</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+            <p id="reject-error" data-design-text-token="label-md" class="hidden font-label text-label-md text-danger-red">يرجى اختيار سبب الرفض قبل تأكيد رفض المحتوى.</p>
+          </div>
+
+          <!-- Modal Action Buttons -->
+          <div class="mt-auto flex items-center gap-gutter-sm">
+            <button type="button" onclick="confirmModalApprove()" class="flex-1 py-gutter-sm px-gutter-md rounded-md bg-success-green text-on-premium-violet hover:opacity-90 transition-opacity duration-state-change flex items-center justify-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-body-md">check_circle</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md">تأكيد القبول</span>
+            </button>
+            <button type="button" onclick="confirmModalReject()" class="flex-1 py-gutter-sm px-gutter-md rounded-md bg-danger-red text-on-premium-violet hover:opacity-90 transition-opacity duration-state-change flex items-center justify-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-body-md">cancel</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md">تأكيد الرفض</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Feedback -->
+  <div id="admin-toast" class="hidden fixed bottom-6 left-6 z-50 px-gutter-lg py-gutter-md rounded-lg bg-dark-surface-subtle text-dark-on-surface border border-brand-blue/40 items-center gap-gutter-sm">
+    <span class="material-symbols-outlined text-body-lg text-brand-blue">info</span>
+    <span id="admin-toast-text" data-design-text-token="body-md" class="font-body text-body-md"></span>
+  </div>
+
+  <script data-stitch-original-script="c9d48ebd38afa67c===../../images/market_calculus_cover.jpg|||b92eda1261dbfe07===../../images/market_biology_cover.jpg|||c65c4e206587ef62===../../images/market_physics_cover.jpg|||2a558237e0c2d061===../../images/market_anatomy_cover.jpg">
+    const submissions = {
+      'sub-1': {
+        title: 'ملخص التفاضل والتكامل المتقدم',
+        meta: 'PDF • 48 صفحة • 14.2 MB',
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrDDn0iVFJkxy4dJL4UR8EFtLtqWBkeP4D-wxrF_PPpNmSQjoefeikR_yFdkFBTUgt3FiVUQt8fCY--MVtiMSdX5mlH2n6jg1enUOHPr9sbxHr8-ktpsa-TAVs-9WBogfQHgvidbMIj1rnIyW2jOyTyfEmgx66Wp9riuqTEU84InRnokyoNVGW87g6Uk8wAEsr-PHwpR6Q0xw84IleJNLjE7t46t523lh7XIte7ZkmNOHGLdvafSy9uLO9ZwHwgO',
+        plagiarism: 4,
+        similarDetected: false,
+        previewHeading: 'الوحدة الأولى: قواعد الاشتقاق والتكامل بالتجزئة',
+        previewBody: 'يتضمن الملف ملخصاً منظماً للقوانين الأساسية مع 35 مثالاً محلولاً خطوة بخطوة واختباراً تدريبياً في نهاية كل فصل.'
+      },
+      'sub-2': {
+        title: 'بطاقات الوراثة الجزيئية والخلايا',
+        meta: 'Deck • 160 بطاقة • 6.8 MB',
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrArubp1uiePuhnW1y2GLdK9gwAtlQY3SjkG8o--CMIsel7jxLVLoxOulyWSiz68mfCVmCrffccF2QsTllzAQYb-TKU7QVNIePDJkVppVnSPprPA1hwWyHW2axJA1Aj98OqfeH32FO_axm9bFfYe2FUahFZocLxT8dczgosTmpH3G75qdh1DtukpizdVkag1m7m49K8bmJdD3qEUMtn4G2sdPIneywmyUwWTe1WOMu70Ekp4vbcUYpOzAQSdyUc',
+        plagiarism: 28,
+        similarDetected: true,
+        previewHeading: 'مجموعة بطاقات: تضاعف الحمض النووي DNA',
+        previewBody: '160 بطاقة سؤال وجواب تغطي آليات النسخ والترجمة والطفرات الجينية. تم رصد تشابه جزئي بنسبة 28% مع حزمة منشورة مسبقاً.'
+      },
+      'sub-3': {
+        title: 'بنك مسائل الكهرومغناطيسية',
+        meta: 'PDF • 72 صفحة • 21.5 MB',
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrCa6CUuPPy7_0zfEoia6zpBg5NjaGLLMgDsHkqnbk4jwEEGPCmjjDjb-szYXVS6aD2Mr2_RFSFBUj1tJ8F7pwbzEHaQVloI5MQZHlDKhIZhmMdc-6VaMuNpU1TA0anS736SEjHSJYSsaJ1xeLYJAQjETzK_8sLYAx0NBmy7VoqeyKZLZ90CMznlX9V3orQwzziCzinlP4TRFwy8n4Uu3Ix7YFKiIu7VdhToE1kvRd6wp8fz3ZXyVcMi8wQxwCE',
+        plagiarism: 2,
+        similarDetected: false,
+        previewHeading: 'مسائل قانون فاراداي والحث الكهرومغناطيسي',
+        previewBody: '72 صفحة من المسائل المتدرجة الصعوبة مع رسومات توضيحية للمجالات المغناطيسية وإجابات نموذجية.'
+      },
+      'sub-4': {
+        title: 'أطلس تشريح الجهاز العصبي',
+        meta: 'Deck • 210 بطاقة • 18.4 MB',
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrBp_UU-WmySRUPw8mUgwbmvqxxTPRwl-KlzvsQXV1wEwKxEQzNSZVlnHqlpwZOOQm4PYD6mWmTumDk3xJiH0N76HV6wMnqNYDRhXYsM_BKwOtHT1jmKI-t1mPMwL4owy1Wn_XHBpRq-o7q-M3RPFB7UdxbqItRZDS1vVgM8HYVbYa1E0qbI3pH8CZZOm0j8WJtDWplxKj0ERkYE1IIVuJjFCFZSyxVXCcARAi0xw8yLgA6xXeIzxR3s7pzRlP4',
+        plagiarism: 1,
+        similarDetected: false,
+        previewHeading: 'بطاقات الأعصاب القحفية الاثني عشر',
+        previewBody: 'أطلس تفاعلي يحتوي على 210 بطاقة مصورة لوظائف ومسارات الأعصاب القحفية ومناطق الدماغ.'
+      }
+    };
+
+    let activeSubmissionId = null;
+    let pendingCount = 12;
+    let rejectedCount = 3;
+
+    function updateCounters() {
+      document.getElementById('sidebar-pending-badge').textContent = pendingCount;
+      document.getElementById('stat-pending-count').textContent = pendingCount;
+      document.getElementById('queue-pending-pill').textContent = pendingCount + ' في الانتظار';
+      document.getElementById('queue-rejected-pill').textContent = rejectedCount + ' مرفوض';
+    }
+
+    function openReviewModal(id, focusReject) {
+      activeSubmissionId = id;
+      const item = submissions[id];
+      if (!item) return;
+
+      document.getElementById('modal-title').textContent = item.title;
+      document.getElementById('modal-file-meta').textContent = item.meta;
+      document.getElementById('modal-cover-img').src = item.img;
+      document.getElementById('modal-preview-heading').textContent = item.previewHeading;
+      document.getElementById('modal-preview-body').textContent = item.previewBody;
+      document.getElementById('modal-plagiarism-score').textContent = item.plagiarism + '% تشابه';
+
+      const simLabel = document.getElementById('modal-similarity-label');
+      const simIcon = document.getElementById('modal-similarity-icon');
+      const simText = document.getElementById('modal-similarity-text');
+
+      if (item.similarDetected) {
+        simLabel.className = 'flex items-center gap-gutter-xs text-coin-gold';
+        simIcon.textContent = 'warning';
+        simText.textContent = 'محتوى مشابه اكتُشف';
+      } else {
+        simLabel.className = 'flex items-center gap-gutter-xs text-success-green';
+        simIcon.textContent = 'verified';
+        simText.textContent = 'أصالة المحتوى عالية';
+      }
+
+      document.getElementById('reject-reason').value = '';
+      document.getElementById('reject-error').classList.add('hidden');
+
+      const modal = document.getElementById('review-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (focusReject) {
+        document.getElementById('reject-reason').focus();
+      }
+    }
+
+    function closeReviewModal() {
+      const modal = document.getElementById('review-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeSubmissionId = null;
+    }
+
+    function handleDecision(id, status) {
+      const row = document.querySelector('tr[data-row-id="' + id + '"]');
+      if (!row || row.dataset.resolved) return;
+      row.dataset.resolved = status;
+      pendingCount = Math.max(0, pendingCount - 1);
+      if (status === 'rejected') {
+        rejectedCount += 1;
+      }
+      updateCounters();
+      row.classList.add('hidden');
+      showToast(status === 'approved' ? 'تم قبول المحتوى ونشره في المتجر' : 'تم رفض المحتوى وإشعار البائع');
+    }
+
+    function confirmModalApprove() {
+      if (!activeSubmissionId) return;
+      const targetId = activeSubmissionId;
+      closeReviewModal();
+      handleDecision(targetId, 'approved');
+    }
+
+    function confirmModalReject() {
+      if (!activeSubmissionId) return;
+      const reason = document.getElementById('reject-reason').value;
+      const errorEl = document.getElementById('reject-error');
+      if (!reason) {
+        errorEl.classList.remove('hidden');
+        document.getElementById('reject-reason').focus();
+        return;
+      }
+      const targetId = activeSubmissionId;
+      closeReviewModal();
+      handleDecision(targetId, 'rejected');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('admin-toast');
+      document.getElementById('admin-toast-text').textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    // Search & Subject filter
+    function filterRows() {
+      const query = document.getElementById('queue-search').value.trim().toLowerCase();
+      const subject = document.getElementById('subject-filter').value;
+      const rows = document.querySelectorAll('#review-table-body tr');
+      rows.forEach((row) => {
+        if (row.dataset.resolved) return;
+        const text = row.textContent.toLowerCase();
+        const matchesQuery = !query || text.includes(query);
+        const matchesSubject = subject === 'all' || row.dataset.subject === subject;
+        row.classList.toggle('hidden', !(matchesQuery && matchesSubject));
+      });
+    }
+
+    document.getElementById('queue-search').addEventListener('input', filterRows);
+    document.getElementById('subject-filter').addEventListener('change', filterRows);
+
+    // Theme toggle
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
+    });
+  </script>
+
+
+</body></html>

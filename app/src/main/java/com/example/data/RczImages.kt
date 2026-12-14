@@ -1,0 +1,39 @@
+package com.example.data
+
+object RczImages {
+    const val ONBOARDING_FLASHCARDS =
+        "https://lh3.googleusercontent.com/aida/ALJJyrA9s0tsctrny4-E-KzPNuJhc9NYZIJeT7S4OnCGMSDexWuE7vjJ31jv6rjPli_y4RUjocFrcoms6o-BzKeJnEz--sl7nQNNBRLs5kyVNn166CH0faPsIKCyxb8cEmBSGyc0rKksWbu7xbWbrlPx6yTBT9TJ0oPqGYbfuqlwj7_EQ7ke7vKE4HPAQELf1OJDl0P0Pw_s5bac4Db28xPsfg15O0rkVDBrFZJ4O0mvWJM7_IpN6QvF_fe5z2M5PfTnYy34Qb4n"
+
+    const val ONBOARDING_COMPETE =
+        "https://lh3.googleusercontent.com/aida/ALJJyrCLCSKIecpI8aVxXndEdlmi07N9jIVOKIEVKtkY1Xuy8BFqu8sRsKFwPcqPyhgQahAKuq1zrSXbStZ1-SA2aseF7sBiX8osPd0Ifh_q5eayAXePmc7nDwnP_Q2eEjVTkFugBQFdoNsY4qKVmyTD3n8aFqooO7H13h4cEQd1pGw9CPCIre-9dlZwtVK19cMFyY7CYTzSNMLNq7KKq-vZ8sqfUPZsCxDFBb-179Zz2ejyII29Op9ScYNw-WwG0D1P8j_ajg"
+
+    const val ONBOARDING_MARKETPLACE =
+        "https://lh3.googleusercontent.com/aida/ALJJyrB6SMhY5LNgnFc3cD3vz0nGtJI10v9IrlRMMwEoYQi8DSumllPbk5n8xeRxT3zEXOFDBHBLG31owXDSkds_4IQlGbLw4SBRWezi0FSU3cMrwSFCK-Pc5sm_Nj_6XVBnrZxGX6XfsS6U7HRf_-tnLuAJC9JUzNh-o4dxW9xRDplI82UlZT0D4joQ55VIFdv7TkEKtTkrDoKCt1J5RSbkkqHPtkxYkO6Vy6JlkU9pxkv_C3vynOLLKOX9muFN9wF_EWFXPqR4"
+
+    const val MARKET_ANATOMY =
+        "https://lh3.googleusercontent.com/aida/ALJJyrBp_UU-WmySRUPw8mUgwbmvqxxTPRwl-KlzvsQXV1wEwKxEQzNSZVlnHqlpwZOOQm4PYD6mWmTumDk3xJiH0N76HV6wMnqNYDRhXYsM_BKwOtHT1jmKI-t1mPMwL4owy1Wn_XHBpRq-o7q-M3RPFB7UdxbqItRZDS1vVgM8HYVbYa1E0qbI3pH8CZZOm0j8WJtDWplxKj0ERkYE1IIVuJjFCFZSyxVXCcARAi0xw8yLgA6xXeIzxR3s7pzRlP4"
+
+    const val MARKET_CALCULUS =
+        "https://lh3.googleusercontent.com/aida/ALJJyrDDn0iVFJkxy4dJL4UR8EFtLtqWBkeP4D-wxrF_PPpNmSQjoefeikR_yFdkFBTUgt3FiVUQt8fCY--MVtiMSdX5mlH2n6jg1enUOHPr9sbxHr8-ktpsa-TAVs-9WBogfQHgvidbMIj1rnIyW2jOyTyfEmgx66Wp9riuqTEU84InRnokyoNVGW87g6Uk8wAEsr-PHwpR6Q0xw84IleJNLjE7t46t523lh7XIte7ZkmNOHGLdvafSy9uLO9ZwHwgO"
+
+    const val MARKET_PHYSICS =
+        "https://lh3.googleusercontent.com/aida/ALJJyrCa6CUuPPy7_0zfEoia6zpBg5NjaGLLMgDsHkqnbk4jwEEGPCmjjDjb-szYXVS6aD2Mr2_RFSFBUj1tJ8F7pwbzEHaQVloI5MQZHlDKhIZhmMdc-6VaMuNpU1TA0anS736SEjHSJYSsaJ1xeLYJAQjETzK_8sLYAx0NBmy7VoqeyKZLZ90CMznlX9V3orQwzziCzinlP4TRFwy8n4Uu3Ix7YFKiIu7VdhToE1kvRd6wp8fz3ZXyVcMi8wQxwCE"
+
+    const val MARKET_BIOLOGY =
+        "https://lh3.googleusercontent.com/aida/ALJJyrArubp1uiePuhnW1y2GLdK9gwAtlQY3SjkG8o--CMIsel7jxLVLoxOulyWSiz68mfCVmCrffccF2QsTllzAQYb-TKU7QVNIePDJkVppVnSPprPA1hwWyHW2axJA1Aj98OqfeH32FO_axm9bFfYe2FUahFZocLxT8dczgosTmpH3G75qdh1DtukpizdVkag1m7m49K8bmJdD3qEUMtn4G2sdPIneywmyUwWTe1WOMu70Ekp4vbcUYpOzAQSdyUc"
+
+    const val EMPTY_DECKS =
+        "https://lh3.googleusercontent.com/aida/ALJJyrAC9as8szHFuEjb3IvZZJEf8-c5QK306ZDgKAJ5Vve2z37Xo65uy3m83BTkxJAOPGIEg2QJnkkB39cIcGV9UrlBNZQjlnz3paCBAT7TOX4DFNFEOqk9COZw4J59THt2yUkUykMFwuM7FN7QSSCSiZt2Mr75_vWgIaQFoyKpXNhceWtwwxrf7MeB4LNuYZ5o4jmxhikqa4KB4T9JLJR2vkFyQj3rYty1pQy16A5s49_oBDmBdwPf9lAzk9s"
+
+    const val STUDY_CELEBRATION =
+        "https://lh3.googleusercontent.com/aida/ALJJyrD9i_J0u3PgFx43K0IoHHj2Pw4ICg8CBk2aCr83iO9tS8S2yC9cM2WSkF-A7-M2uCA8tX8dpX21Hu65SV0wk1wfCMWb73Rhap_rYEGEVINsaljZJ0i6xesks5VLfG8ucD-LjxXQD4FP_2tnU34Dlky1JaNFn-rJE1Aa5BalY2n0duvgX7428HMt3yDK_e3DHy8gaQj8lhXaPTdSpOhZ759NjfcQLhymJ4y7PzQRgTM130L4PWZaVp2z5Po"
+
+    const val AVATAR_YOUSSEF =
+        "https://lh3.googleusercontent.com/aida/ALJJyrBzDxb_P2_cfprgINCdbcFYIskUlKFF7nUtzG0--Rfv8dtv40E6J3ytcP-O5aSHa25sE_oOtojkBMOwTlD-Q2EF1ydNBZyEj4reWpvkpk-dfxPUIhk1bYDsXQPDgCgVdEn0GPzlmYYcrKyOZUWNgb6PoIxhPFwBFkWdr9_9GO5brNtQGJRHeQyvmnzqUap2lwr6Tx5NsO-rDuWRQRwaMqyQTVHsObR0j42Anp8CeRAI-8GjdBZXKTOilQ"
+
+    const val AVATAR_SARA =
+        "https://lh3.googleusercontent.com/aida/ALJJyrDTaNKUcapsOrzidVgv96bZCZIQoTZ1xSwZLh_yHFmDNEPdQp8cW7RBAjUd-EfZsFvH0llNh4DwWOKUA8B0txtv48gMKielC-S3wpwdQzPkJLfkU8IgrrFDGsjFnq1c8BBHd1EA3l_C3u35lZQt9SVn01EDPOVtaDASJIUorZWMYs3trPe5psPDoHdbzAS0fHRP5M5QYLDk2WHAQDIfLVKzriASYpg_CcIlZIwPpLvUS2JSMP2k4CWldw"
+
+    const val AVATAR_NOUR =
+        "https://lh3.googleusercontent.com/aida/ALJJyrCtedQ8ofcWyGX1jKxBRu591wokVNYy04nwHWaW33WvZzJKLXhc1Fcle8f-Z0XqIMMtrQMgufI_pAAKPxyYm8B4ehKwQW2FwmkuDoR6bSRVMY2S6Xyzo69pDt0YHQvlhHI_eFkkOLH3DN0YAs_P8wNyFE42iQwF-9Eb2EBTVMIAuQEEKP7gQ5_4LgS4-UPo7AKIS1LJgt62lrCSmYOOXNMi9P-VGVZbhCF4TXNBfQqP-EccdIhnPJ6CQg"
+}

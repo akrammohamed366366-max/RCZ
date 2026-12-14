@@ -1,0 +1,219 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RCZ — Onboarding</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c58171c8d7a8f4a8===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#4E8EF7',
+        'on-brand-blue': '#292929',
+        'premium-violet': '#8B5CF6',
+        'on-premium-violet': '#0F0F0F',
+        'success-green': '#22C55E',
+        'streak-orange': '#F97316',
+        'coin-gold': '#EAB308',
+        'danger-red': '#EF4444',
+        'exam-surface': '#12121A',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#F8F9FC',
+        'light-surface-subtle': '#EEF2F7',
+        'light-on-surface': '#111827',
+        'light-on-surface-muted': '#6B7280',
+        'light-dot-inactive': '#D1D5DB',
+        'dark-primary': '#4E8EF7',
+        'dark-on-primary': '#001A40',
+        'dark-surface': '#0F0F14',
+        'dark-surface-subtle': '#161822',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-muted': '#9CA3AF',
+        'dark-dot-inactive': '#374151',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-splash': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-splash-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'title-lg': ['24px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '300' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'spinner': '900ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'spinner': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'spinner': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@700&amp;family=Instrument+Sans:wght@300;400;500;700&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased overflow-x-hidden" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+  <main class="grid grid-cols-1 grid-rows-[auto_1fr_auto] min-h-screen w-full sm:max-w-md sm:mx-auto px-page-margin py-gutter-lg gap-gutter-lg">
+
+    <!-- Top bar: theme toggle & skip -->
+    <header class="flex items-center justify-between w-full min-w-0">
+      <button id="theme-toggle" type="button" aria-label="تبديل المظهر" class="p-gutter-sm rounded-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+        <span id="theme-icon" class="material-symbols-outlined text-title-lg">light_mode</span>
+      </button>
+
+      <button id="skip-btn" type="button" class="py-gutter-xs px-gutter-sm rounded-md font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+        <span data-design-text-token="body-md">تخطي</span>
+      </button>
+    </header>
+
+    <!-- Slide content area -->
+    <section aria-live="polite" class="flex flex-col justify-between gap-gutter-lg w-full min-w-0">
+      <!-- Slide 1 -->
+      <article data-slide="0" class="flex flex-col gap-gutter-lg w-full min-w-0 h-full">
+        <div class="w-full h-96 rounded-xl overflow-hidden bg-light-surface-subtle dark:bg-dark-surface-subtle flex items-center justify-center">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA9s0tsctrny4-E-KzPNuJhc9NYZIJeT7S4OnCGMSDexWuE7vjJ31jv6rjPli_y4RUjocFrcoms6o-BzKeJnEz--sl7nQNNBRLs5kyVNn166CH0faPsIKCyxb8cEmBSGyc0rKksWbu7xbWbrlPx6yTBT9TJ0oPqGYbfuqlwj7_EQ7ke7vKE4HPAQELf1OJDl0P0Pw_s5bac4Db28xPsfg15O0rkVDBrFZJ4O0mvWJM7_IpN6QvF_fe5z2M5PfTnYy34Qb4n" alt="مجموعة بطاقات مذاكرة مع أيقونة دماغ" class="w-full h-full object-cover" data-stitch-original-src="9ffb085aab448633===../../images/onboarding_flashcards_brain.jpg">
+        </div>
+        <div class="flex flex-col items-center text-center gap-gutter-sm px-gutter-sm w-full min-w-0">
+          <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface text-balance" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">ذاكر بطريقة أذكى</h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty w-full" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">بطاقات مذاكرة تتكيف مع مستواك بخوارزمية التكرار الذكي</p>
+        </div>
+      </article>
+
+      <!-- Slide 2 -->
+      <article data-slide="1" class="hidden flex-col gap-gutter-lg w-full min-w-0 h-full">
+        <div class="w-full h-96 rounded-xl overflow-hidden bg-light-surface-subtle dark:bg-dark-surface-subtle flex items-center justify-center">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCLCSKIecpI8aVxXndEdlmi07N9jIVOKIEVKtkY1Xuy8BFqu8sRsKFwPcqPyhgQahAKuq1zrSXbStZ1-SA2aseF7sBiX8osPd0Ifh_q5eayAXePmc7nDwnP_Q2eEjVTkFugBQFdoNsY4qKVmyTD3n8aFqooO7H13h4cEQd1pGw9CPCIre-9dlZwtVK19cMFyY7CYTzSNMLNq7KKq-vZ8sqfUPZsCxDFBb-179Zz2ejyII29Op9ScYNw-WwG0D1P8j_ajg" alt="كأس التفوق مع مجموعة من الطلاب" class="w-full h-full object-cover" data-stitch-original-src="2c9ab348560c6fbe===../../images/onboarding_compete_trophy.jpg">
+        </div>
+        <div class="flex flex-col items-center text-center gap-gutter-sm px-gutter-sm w-full min-w-0">
+          <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface text-balance" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">تنافس وتفوق</h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty w-full" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">خض مسابقات مع زملائك واربح مكافآت حقيقية</p>
+        </div>
+      </article>
+
+      <!-- Slide 3 -->
+      <article data-slide="2" class="hidden flex-col gap-gutter-lg w-full min-w-0 h-full">
+        <div class="w-full h-96 rounded-xl overflow-hidden bg-light-surface-subtle dark:bg-dark-surface-subtle flex items-center justify-center">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrB6SMhY5LNgnFc3cD3vz0nGtJI10v9IrlRMMwEoYQi8DSumllPbk5n8xeRxT3zEXOFDBHBLG31owXDSkds_4IQlGbLw4SBRWezi0FSU3cMrwSFCK-Pc5sm_Nj_6XVBnrZxGX6XfsS6U7HRf_-tnLuAJC9JUzNh-o4dxW9xRDplI82UlZT0D4joQ55VIFdv7TkEKtTkrDoKCt1J5RSbkkqHPtkxYkO6Vy6JlkU9pxkv_C3vynOLLKOX9muFN9wF_EWFXPqR4" alt="متجر الملخصات والملفات الدراسية" class="w-full h-full object-cover" data-stitch-original-src="9ba10f63f9b6cb27===../../images/onboarding_marketplace_docs.jpg">
+        </div>
+        <div class="flex flex-col items-center text-center gap-gutter-sm px-gutter-sm w-full min-w-0">
+          <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface text-balance" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">اشتر وبيع الملخصات</h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty w-full" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">وصّل لأفضل الملخصات أو حوّل مذاكرتك لمصدر دخل</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Bottom controls: dot indicators + primary CTA -->
+    <footer class="flex flex-col items-center gap-gutter-lg w-full pb-gutter-sm">
+      <div class="flex items-center justify-center gap-gutter-sm" role="tablist" aria-label="شرائح التعريف">
+        <button type="button" data-dot="0" aria-label="الشريحة 1" aria-selected="true" class="w-6 h-2 rounded-full bg-brand-blue transition-colors duration-state-change ease-state-change"></button>
+        <button type="button" data-dot="1" aria-label="الشريحة 2" aria-selected="false" class="w-2 h-2 rounded-full bg-light-dot-inactive dark:bg-dark-dot-inactive transition-colors duration-state-change ease-state-change"></button>
+        <button type="button" data-dot="2" aria-label="الشريحة 3" aria-selected="false" class="w-2 h-2 rounded-full bg-light-dot-inactive dark:bg-dark-dot-inactive transition-colors duration-state-change ease-state-change"></button>
+      </div>
+
+      <button id="next-btn" type="button" class="w-full py-gutter-md px-gutter-lg rounded-md bg-brand-blue text-on-brand-blue font-body text-body-lg font-bold transition-colors duration-state-change ease-state-change" style="font-family: &#39;Instrument Sans&#39;, &#39;IBM Plex Sans Arabic&#39;, sans-serif;">
+        <span id="next-btn-label" data-design-text-token="body-lg">التالي</span>
+      </button>
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      var currentSlide = 0;
+      var slides = document.querySelectorAll('[data-slide]');
+      var dots = document.querySelectorAll('[data-dot]');
+      var nextBtn = document.getElementById('next-btn');
+      var nextBtnLabel = document.getElementById('next-btn-label');
+      var skipBtn = document.getElementById('skip-btn');
+      var themeToggle = document.getElementById('theme-toggle');
+      var themeIcon = document.getElementById('theme-icon');
+
+      function showSlide(index) {
+        currentSlide = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach(function (slide, i) {
+          if (i === currentSlide) {
+            slide.classList.remove('hidden');
+            slide.classList.add('flex');
+          } else {
+            slide.classList.add('hidden');
+            slide.classList.remove('flex');
+          }
+        });
+        dots.forEach(function (dot, i) {
+          if (i === currentSlide) {
+            dot.classList.remove('w-2', 'bg-light-dot-inactive', 'dark:bg-dark-dot-inactive');
+            dot.classList.add('w-6', 'bg-brand-blue');
+            dot.setAttribute('aria-selected', 'true');
+          } else {
+            dot.classList.remove('w-6', 'bg-brand-blue');
+            dot.classList.add('w-2', 'bg-light-dot-inactive', 'dark:bg-dark-dot-inactive');
+            dot.setAttribute('aria-selected', 'false');
+          }
+        });
+        nextBtnLabel.textContent = currentSlide === slides.length - 1 ? 'ابدأ الآن' : 'التالي';
+      }
+
+      nextBtn.addEventListener('click', function () {
+        if (currentSlide < slides.length - 1) {
+          showSlide(currentSlide + 1);
+        } else {
+          showSlide(0);
+        }
+      });
+
+      skipBtn.addEventListener('click', function () {
+        showSlide(slides.length - 1);
+      });
+
+      dots.forEach(function (dot, i) {
+        dot.addEventListener('click', function () {
+          showSlide(i);
+        });
+      });
+
+      themeToggle.addEventListener('click', function () {
+        var root = document.documentElement;
+        var isDark = root.classList.toggle('dark');
+        themeIcon.textContent = isDark ? 'light_mode' : 'dark_mode';
+      });
+    })();
+  </script>
+
+
+</body></html>

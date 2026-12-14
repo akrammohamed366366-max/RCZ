@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">RCZ</string>
+    <string name="splash_logo">RCZ</string>
+    <string name="splash_tagline">ذاكر بذكاء. تفوق بثقة.</string>
+    <string name="onboarding_skip">تخطي</string>
+    <string name="onboarding_next">التالي</string>
+    <string name="onboarding_start">ابدأ الآن</string>
+    <string name="onboarding_slide1_title">ذاكر بطريقة أذكى</string>
+    <string name="onboarding_slide1_subtitle">بطاقات مذاكرة تتكيف مع مستواك بخوارزمية التكرار الذكي</string>
+    <string name="onboarding_slide2_title">تنافس وتفوق</string>
+    <string name="onboarding_slide2_subtitle">خض مسابقات مع زملائك واربح مكافآت حقيقية</string>
+    <string name="onboarding_slide3_title">اشتر وبيع الملخصات</string>
+    <string name="onboarding_slide3_subtitle">وصّل لأفضل الملخصات أو حوّل مذاكرتك لمصدر دخل</string>
+    <string name="auth_tab_login">تسجيل الدخول</string>
+    <string name="auth_tab_register">إنشاء حساب</string>
+    <string name="auth_full_name">الاسم الكامل</string>
+    <string name="auth_email">البريد الإلكتروني</string>
+    <string name="auth_password">كلمة المرور</string>
+    <string name="auth_confirm_password">تأكيد كلمة المرور</string>
+    <string name="auth_forgot_password">نسيت كلمة المرور؟</string>
+    <string name="auth_divider_or">أو</string>
+    <string name="auth_google_continue">المتابعة باستخدام Google</string>
+    <string name="auth_apple_continue">المتابعة باستخدام Apple</string>
+    <string name="auth_guest_continue">المتابعة مجاناً بدون تسجيل</string>
+    <string name="plan_title">اختر خطتك</string>
+    <string name="plan_subtitle">ابدأ مجاناً أو افتح كل الإمكانيات</string>
+    <string name="plan_free_badge">مجاني</string>
+    <string name="plan_free_cta">ابدأ مجاناً</string>
+    <string name="plan_premium_badge">الأكثر شيوعاً</string>
+    <string name="plan_premium_price">29 جنيه / شهر</string>
+    <string name="plan_premium_cta">ابدأ Premium</string>
+    <string name="plan_skip">تخطي الآن</string>
+</resources>

@@ -1,0 +1,318 @@
+<!DOCTYPE html><html lang="ar" dir="rtl" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RCZ Premium — افتح كامل إمكانياتك</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c58171c8d7a8f4a8===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-blue': '#4E8EF7',
+        'on-brand-blue': '#292929',
+        'premium-violet': '#8B5CF6',
+        'on-premium-violet': '#0F0F0F',
+        'success-green': '#22C55E',
+        'streak-orange': '#F97316',
+        'coin-gold': '#EAB308',
+        'danger-red': '#EF4444',
+        'exam-surface': '#12121A',
+        'light-primary': '#2563EB',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#F8F9FC',
+        'light-surface-subtle': '#EEF2F7',
+        'light-on-surface': '#111827',
+        'light-on-surface-muted': '#6B7280',
+        'light-dot-inactive': '#D1D5DB',
+        'dark-primary': '#4E8EF7',
+        'dark-on-primary': '#001A40',
+        'dark-surface': '#0F0F14',
+        'dark-surface-subtle': '#161822',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-muted': '#9CA3AF',
+        'dark-dot-inactive': '#374151',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-splash': ['72px', { lineHeight: '80px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-splash-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'title-lg': ['24px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '300' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'spinner': '900ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'spinner': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'spinner': 'linear',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@700&amp;family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&amp;family=Instrument+Sans:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    body {
+      font-family: "IBM Plex Sans Arabic", "Instrument Sans", sans-serif;
+    }
+    .premium-bg {
+      background: linear-gradient(180deg, #0F0F14 0%, #1A0A2E 100%);
+    }
+    .cta-gradient {
+      background: linear-gradient(90deg, #4E8EF7 0%, #8B5CF6 100%);
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface antialiased selection:bg-premium-violet selection:text-on-premium-violet">
+  <div class="min-h-screen w-full premium-bg flex flex-col">
+    <main class="flex-1 w-full max-w-md mx-auto px-page-margin py-gutter-lg grid grid-cols-1 gap-gutter-lg content-start">
+      <!-- Top Bar with Close Button -->
+      <header class="flex items-center justify-between">
+        <button type="button" onclick="showToast(&#39;تم إغلاق شاشة الترقية&#39;)" aria-label="إغلاق" class="w-10 h-10 rounded-full bg-dark-surface-subtle border border-dark-dot-inactive text-dark-on-surface flex items-center justify-center">
+          <span class="material-symbols-outlined text-body-lg">close</span>
+        </button>
+        <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-premium-violet text-on-premium-violet">عضوية بلس</span>
+      </header>
+
+      <!-- Hero Title -->
+      <section class="flex flex-col items-center text-center gap-gutter-xs">
+        <div class="flex items-center justify-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-lg text-coin-gold" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+          <h1 data-design-text-token="display-splash-mobile" class="font-display text-display-splash-mobile text-dark-on-surface">RCZ Premium</h1>
+        </div>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-dark-on-surface-muted">افتح كامل إمكانياتك</p>
+      </section>
+
+      <!-- Billing Toggle -->
+      <section aria-label="اختيار دورة الفوترة" class="p-gutter-xs rounded-full bg-dark-surface-subtle border border-dark-dot-inactive grid grid-cols-2 gap-gutter-xs">
+        <button id="toggle-monthly" type="button" onclick="selectBilling(&#39;monthly&#39;)" class="py-gutter-sm px-gutter-md rounded-full text-dark-on-surface-muted transition-colors duration-state-change flex items-center justify-center">
+          <span data-design-text-token="body-md" class="font-body text-body-md">شهري</span>
+        </button>
+        <button id="toggle-annual" type="button" onclick="selectBilling(&#39;annual&#39;)" class="py-gutter-sm px-gutter-md rounded-full bg-premium-violet text-on-premium-violet transition-colors duration-state-change flex items-center justify-center gap-gutter-xs">
+          <span data-design-text-token="body-md" class="font-body text-body-md">سنوي (وفر 30%)</span>
+        </button>
+      </section>
+
+      <!-- Plan Cards -->
+      <section aria-label="خطط الاشتراك" class="grid grid-cols-2 gap-gutter-md items-stretch">
+        <!-- Monthly Card -->
+        <button id="card-monthly" type="button" onclick="selectBilling(&#39;monthly&#39;)" class="h-full text-right p-gutter-md rounded-lg bg-dark-surface-subtle border border-dark-dot-inactive flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-muted">الباقة الشهرية</span>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface tabular-nums">29 جنيه / شهر</span>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-muted">دفع شهري مرن</span>
+        </button>
+
+        <!-- Annual Card (Highlighted) -->
+        <button id="card-annual" type="button" onclick="selectBilling(&#39;annual&#39;)" class="h-full text-right p-gutter-md rounded-lg bg-dark-surface-subtle border-2 border-premium-violet flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-muted">الباقة السنوية</span>
+              <span class="px-gutter-sm py-0.5 rounded-full bg-streak-orange text-on-premium-violet flex items-center gap-1 shrink-0">
+                <span data-design-text-token="label-md" class="font-label text-label-md">الأوفر</span>
+                <span class="material-symbols-outlined text-label-md" style="font-variation-settings: &#39;FILL&#39; 1;">local_fire_department</span>
+              </span>
+            </div>
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface tabular-nums">19 جنيه / شهر</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-muted line-through tabular-nums">بدل 29</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-success-green">وفر 30%</span>
+          </div>
+        </button>
+      </section>
+
+      <!-- Features List -->
+      <section aria-label="مميزات الباقة" class="p-gutter-lg rounded-lg bg-dark-surface-subtle border border-dark-dot-inactive/60 flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="body-lg" class="font-body text-body-lg text-dark-on-surface">كل ما تحتاجه للتفوق الدراسي</h2>
+
+        <ul class="flex flex-col gap-gutter-sm">
+          <li class="flex items-center justify-between gap-gutter-sm">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-brand-blue">all_inclusive</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Decks وبطاقات غير محدودة</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-success-green" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+          </li>
+
+          <li class="flex items-center justify-between gap-gutter-sm">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-premium-violet">smart_toy</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">AI Card Generator</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-success-green" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+          </li>
+
+          <li class="flex items-center justify-between gap-gutter-sm">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-brand-blue">document_scanner</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Scan &amp; Create</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-success-green" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+          </li>
+
+          <li class="flex items-center justify-between gap-gutter-sm">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-brand-blue">groups</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Study Groups</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-success-green" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+          </li>
+
+          <li class="flex items-center justify-between gap-gutter-sm">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-coin-gold">emoji_events</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">مسابقات وبطولات</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-success-green" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+          </li>
+
+          <li class="flex items-center justify-between gap-gutter-sm">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-streak-orange">storefront</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Marketplace (شراء وبيع)</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-success-green" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+          </li>
+
+          <li class="flex items-center justify-between gap-gutter-sm">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-brand-blue">analytics</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Smart Analytics</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-success-green" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+          </li>
+
+          <li class="flex items-center justify-between gap-gutter-sm">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-premium-violet">quiz</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Exam Mode</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-success-green" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+          </li>
+
+          <li class="flex items-center justify-between gap-gutter-sm">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-brand-blue">calendar_month</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Study Planner</span>
+            </span>
+            <span class="material-symbols-outlined text-body-lg text-success-green" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Primary CTA & Legal Footer -->
+      <section class="flex flex-col items-center gap-gutter-sm pb-gutter-md">
+        <button id="subscribe-cta" type="button" onclick="handleSubscribe()" class="w-full py-gutter-md px-gutter-lg rounded-lg cta-gradient text-on-premium-violet flex items-center justify-center gap-gutter-sm hover:opacity-95 transition-opacity duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">bolt</span>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg">اشترك دلوقتي</span>
+        </button>
+
+        <p data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-muted text-center">تجديد تلقائي. يمكنك الإلغاء في أي وقت</p>
+
+        <button type="button" onclick="showToast(&#39;سياسة الاسترداد: استرداد كامل خلال 7 أيام من الاشتراك&#39;)" class="text-brand-blue underline underline-offset-4">
+          <span data-design-text-token="label-md" class="font-label text-label-md">سياسة الاسترداد</span>
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="sub-toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-gutter-lg py-gutter-sm rounded-full bg-dark-surface-subtle border border-premium-violet text-dark-on-surface items-center gap-gutter-sm">
+    <span class="material-symbols-outlined text-body-md text-success-green" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+    <span id="sub-toast-text" data-design-text-token="label-md" class="font-label text-label-md"></span>
+  </div>
+
+  <script>
+    let currentBilling = 'annual';
+
+    function selectBilling(plan) {
+      currentBilling = plan;
+      const btnMonthly = document.getElementById('toggle-monthly');
+      const btnAnnual = document.getElementById('toggle-annual');
+      const cardMonthly = document.getElementById('card-monthly');
+      const cardAnnual = document.getElementById('card-annual');
+
+      if (plan === 'monthly') {
+        btnMonthly.className = 'py-gutter-sm px-gutter-md rounded-full bg-premium-violet text-on-premium-violet transition-colors duration-state-change flex items-center justify-center';
+        btnAnnual.className = 'py-gutter-sm px-gutter-md rounded-full text-dark-on-surface-muted transition-colors duration-state-change flex items-center justify-center gap-gutter-xs';
+        cardMonthly.className = 'h-full text-right p-gutter-md rounded-lg bg-dark-surface-subtle border-2 border-premium-violet flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change';
+        cardAnnual.className = 'h-full text-right p-gutter-md rounded-lg bg-dark-surface-subtle border border-dark-dot-inactive flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change';
+      } else {
+        btnAnnual.className = 'py-gutter-sm px-gutter-md rounded-full bg-premium-violet text-on-premium-violet transition-colors duration-state-change flex items-center justify-center gap-gutter-xs';
+        btnMonthly.className = 'py-gutter-sm px-gutter-md rounded-full text-dark-on-surface-muted transition-colors duration-state-change flex items-center justify-center';
+        cardAnnual.className = 'h-full text-right p-gutter-md rounded-lg bg-dark-surface-subtle border-2 border-premium-violet flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change';
+        cardMonthly.className = 'h-full text-right p-gutter-md rounded-lg bg-dark-surface-subtle border border-dark-dot-inactive flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change';
+      }
+    }
+
+    function handleSubscribe() {
+      const msg = currentBilling === 'annual'
+        ? 'تم تفعيل اشتراك RCZ Premium السنوي (19 جنيه/شهر)'
+        : 'تم تفعيل اشتراك RCZ Premium الشهري (29 جنيه/شهر)';
+      showToast(msg);
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('sub-toast');
+      document.getElementById('sub-toast-text').textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+  </script>
+
+
+</body></html>

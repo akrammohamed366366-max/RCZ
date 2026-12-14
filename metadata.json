@@ -1,0 +1,6 @@
+{
+  "name": "RCZ",
+  "description": "Smart Arabic flashcards, spaced repetition, exam mode, student competitions, and study notes marketplace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
