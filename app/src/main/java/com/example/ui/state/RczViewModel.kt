@@ -148,7 +148,6 @@ class RczViewModel(
                 _uiState.update { it.copy(settings = savedSettings) }
             }
         }
-        startPublicListeners()
         handleAuthStateChanged(auth.currentUser)
         auth.addAuthStateListener(authStateListener)
     }
@@ -212,6 +211,7 @@ class RczViewModel(
     }
 
     private fun startPublicListeners() {
+        if (auth.currentUser == null) return
         publicListenersJob?.cancel()
         publicListenersJob = viewModelScope.launch {
             launch {
@@ -276,6 +276,15 @@ class RczViewModel(
         userListenersJob?.cancel()
 
         if (user == null) {
+            publicListenersJob?.cancel()
+            marketplaceSubjectJob?.cancel()
+            marketplacePageJob?.cancel()
+            productDetailJob?.cancel()
+            remoteProducts = emptyList()
+            remoteFeaturedProducts = emptyList()
+            pagedRemoteProducts = emptyList()
+            lastMarketplaceSnapshot = null
+            remoteTournaments = emptyList()
             bookmarkedIds = emptySet()
             purchasedIds = emptySet()
             joinedTournamentIds = emptySet()
@@ -334,6 +343,7 @@ class RczViewModel(
             )
         }
 
+        startPublicListeners()
         startSubmissionsListener(uid, adminStatus)
 
         userListenersJob = viewModelScope.launch {
@@ -544,6 +554,10 @@ class RczViewModel(
         refreshMergedCatalog()
 
         marketplaceSubjectJob?.cancel()
+        if (auth.currentUser == null) {
+            _uiState.update { it.copy(hasMoreMarketplaceProducts = false, isLoadingMoreProducts = false) }
+            return
+        }
         marketplaceSubjectJob = viewModelScope.launch {
             firebaseRepo.observePublicProducts(cleanCategory)
                 .catch { e ->
@@ -559,6 +573,10 @@ class RczViewModel(
     }
 
     fun loadMoreMarketplaceProducts(reset: Boolean = false) {
+        if (auth.currentUser == null) {
+            _uiState.update { it.copy(isLoadingMoreProducts = false, hasMoreMarketplaceProducts = false) }
+            return
+        }
         if (!reset && (_uiState.value.isLoadingMoreProducts || !_uiState.value.hasMoreMarketplaceProducts)) {
             return
         }
@@ -677,6 +695,16 @@ class RczViewModel(
                 activeProductSeller = cachedSeller,
                 isProductDetailLoading = hydratedCached == null,
             )
+        }
+        if (auth.currentUser == null) {
+            _uiState.update {
+                it.copy(
+                    activeProductDetail = hydratedCached,
+                    activeProductSeller = cachedSeller,
+                    isProductDetailLoading = false,
+                )
+            }
+            return
         }
         productDetailJob = viewModelScope.launch {
             val remoteProduct = firebaseRepo.fetchProductDetail(productId).getOrNull()
