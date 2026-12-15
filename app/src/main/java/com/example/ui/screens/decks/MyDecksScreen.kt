@@ -29,20 +29,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.RczImages
 import com.example.model.Deck
-import com.example.ui.components.RczNetworkImage
 import com.example.ui.components.RczToastBanner
 import com.example.ui.components.ThemeToggleButton
 import com.example.ui.components.toColor
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.localizeSubject
 import com.example.ui.state.RczUiState
 import com.example.ui.theme.LocalRczColors
 import kotlinx.coroutines.delay
 
-private enum class DeckFilterMode(val labelAr: String) {
-    ALL("كل المجموعات"),
-    DUE_ONLY("المتأخرة فقط"),
-    MOST_CARDS("الأكثر بطاقات"),
+private enum class DeckFilterMode {
+    ALL,
+    DUE_ONLY,
+    MOST_CARDS;
+
+    fun localizedLabel(isArabic: Boolean): String = when (this) {
+        ALL -> if (isArabic) "كل المجموعات" else "All Decks"
+        DUE_ONLY -> if (isArabic) "المتأخرة فقط" else "Due Only"
+        MOST_CARDS -> if (isArabic) "الأكثر بطاقات" else "Most Cards"
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,6 +67,7 @@ fun MyDecksScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val context = LocalContext.current
 
     var searchQuery by remember { mutableStateOf("") }
@@ -72,7 +79,8 @@ fun MyDecksScreen(
     var deletingDeck by remember { mutableStateOf<Deck?>(null) }
     var toastMessage by remember { mutableStateOf<String?>(null) }
 
-    val isAtFreeLimit = !state.profile.isPremium && state.decks.size >= 3
+    val maxFreeDecks = state.appConfig.freeMaxDecks.coerceAtLeast(1)
+    val isAtFreeLimit = !state.profile.isPremium && state.decks.size >= maxFreeDecks
 
     LaunchedEffect(toastMessage) {
         if (toastMessage != null) {
@@ -110,7 +118,7 @@ fun MyDecksScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Decks بتاعتي",
+                        text = strings.myDecksTitle,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -125,7 +133,7 @@ fun MyDecksScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Tune,
-                                contentDescription = "تصفية المجموعات",
+                                contentDescription = strings.filterAndSort,
                                 tint = if (filterMode != DeckFilterMode.ALL) colors.brandBlue else colors.onSurfaceMuted,
                             )
                         }
@@ -138,7 +146,7 @@ fun MyDecksScreen(
                                 DropdownMenuItem(
                                     text = {
                                         Text(
-                                            text = mode.labelAr,
+                                            text = mode.localizedLabel(strings.isArabic),
                                             color = if (filterMode == mode) colors.brandBlue else colors.onSurface,
                                             fontWeight = if (filterMode == mode) FontWeight.Bold else FontWeight.Normal,
                                         )
@@ -161,7 +169,6 @@ fun MyDecksScreen(
                 contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                // SearchBar
                 item {
                     OutlinedTextField(
                         value = searchQuery,
@@ -169,7 +176,7 @@ fun MyDecksScreen(
                         singleLine = true,
                         placeholder = {
                             Text(
-                                text = "ابحث عن Deck...",
+                                text = strings.searchDecksHint,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurfaceMuted,
                             )
@@ -189,7 +196,7 @@ fun MyDecksScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Close,
-                                        contentDescription = "مسح البحث",
+                                        contentDescription = strings.clear,
                                         tint = colors.onSurfaceMuted,
                                     )
                                 }
@@ -208,7 +215,6 @@ fun MyDecksScreen(
                     )
                 }
 
-                // Free Plan Limit Banner
                 if (isAtFreeLimit) {
                     item {
                         Surface(
@@ -237,13 +243,13 @@ fun MyDecksScreen(
                                         tint = colors.premiumViolet,
                                     )
                                     Text(
-                                        text = "وصلت للحد الأقصى — ترقي لـ Premium",
+                                        text = strings.freeDeckLimitReached,
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                         color = colors.onSurface,
                                     )
                                 }
                                 Text(
-                                    text = "ترقية",
+                                    text = strings.upgradeToPremium,
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                     color = colors.premiumViolet,
                                 )
@@ -273,7 +279,7 @@ fun MyDecksScreen(
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Text(
-                                    text = "جاري توليد البطاقات بالذكاء الاصطناعي وحفظها...",
+                                    text = strings.aiGeneratingButton,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                     color = colors.onSurface,
                                 )
@@ -291,15 +297,22 @@ fun MyDecksScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
-                            RczNetworkImage(
-                                url = RczImages.EMPTY_DECKS,
-                                contentDescription = "لا توجد مجموعات بطاقات",
-                                modifier = Modifier
-                                    .size(160.dp)
-                                    .clip(RoundedCornerShape(24.dp)),
-                            )
+                            Surface(
+                                color = colors.brandBlue.copy(alpha = 0.12f),
+                                shape = CircleShape,
+                                modifier = Modifier.size(96.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Style,
+                                        contentDescription = strings.noDecksFound,
+                                        tint = colors.brandBlue,
+                                        modifier = Modifier.size(48.dp),
+                                    )
+                                }
+                            }
                             Text(
-                                text = "ما عندكش Decks لحد دلوقتي",
+                                text = strings.noDecksFound,
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                                 color = colors.onSurfaceMuted,
                                 textAlign = TextAlign.Center,
@@ -322,7 +335,7 @@ fun MyDecksScreen(
                                     .testTag("empty_create_deck_button"),
                             ) {
                                 Text(
-                                    text = "إنشاء أول Deck",
+                                    text = strings.createDeckTitle,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                 )
                             }
@@ -344,7 +357,7 @@ fun MyDecksScreen(
                                 modifier = Modifier.size(48.dp),
                             )
                             Text(
-                                text = "لا توجد مجموعات تطابق البحث أو التصفية",
+                                text = strings.noDecksFound,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurfaceMuted,
                                 textAlign = TextAlign.Center,
@@ -355,7 +368,7 @@ fun MyDecksScreen(
                                     filterMode = DeckFilterMode.ALL
                                 },
                             ) {
-                                Text("عرض كل المجموعات", color = colors.brandBlue)
+                                Text(strings.filterAll, color = colors.brandBlue)
                             }
                         }
                     }
@@ -367,17 +380,19 @@ fun MyDecksScreen(
                             onOpenExam = { onOpenExamMode(deck.id) },
                             onEdit = { editingDeck = deck },
                             onShare = {
+                                val shareText = if (strings.isArabic) {
+                                    "ادرس معي مجموعة «${deck.title}» (${deck.subject} - ${deck.totalCards} بطاقة) على تطبيق RCZ!"
+                                } else {
+                                    "Study \"${deck.title}\" (${deck.subject} - ${deck.totalCards} cards) with me on RCZ!"
+                                }
                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
-                                    putExtra(
-                                        Intent.EXTRA_TEXT,
-                                        "ادرس معي مجموعة «${deck.title}» (${deck.subject} - ${deck.totalCards} بطاقة) على تطبيق RCZ!",
-                                    )
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
                                 }
                                 runCatching {
-                                    context.startActivity(Intent.createChooser(shareIntent, "مشاركة الـ Deck"))
+                                    context.startActivity(Intent.createChooser(shareIntent, deck.title))
                                 }.onFailure {
-                                    toastMessage = "تم نسخ ملخص مشاركة «${deck.title}»"
+                                    toastMessage = deck.title
                                 }
                             },
                             onRequestDelete = { deletingDeck = deck },
@@ -387,7 +402,6 @@ fun MyDecksScreen(
             }
         }
 
-        // FAB bottom-right, circular, #4E8EF7
         FloatingActionButton(
             onClick = {
                 if (isAtFreeLimit) {
@@ -406,7 +420,7 @@ fun MyDecksScreen(
         ) {
             Icon(
                 imageVector = Icons.Outlined.Add,
-                contentDescription = "إنشاء Deck جديد",
+                contentDescription = strings.createDeckTitle,
                 modifier = Modifier.size(28.dp),
             )
         }
@@ -417,7 +431,6 @@ fun MyDecksScreen(
         )
     }
 
-    // Create Deck Bottom Sheet
     if (showCreateSheet) {
         ModalBottomSheet(
             onDismissRequest = { showCreateSheet = false },
@@ -435,14 +448,14 @@ fun MyDecksScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "إنشاء Deck جديد",
+                        text = strings.createDeckTitle,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
                     IconButton(onClick = { showCreateSheet = false }) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
-                            contentDescription = "إغلاق",
+                            contentDescription = strings.close,
                             tint = colors.onSurfaceMuted,
                         )
                     }
@@ -476,7 +489,7 @@ fun MyDecksScreen(
                                 tint = colors.brandBlue,
                             )
                             Text(
-                                text = "إنشاء Deck يدوياً",
+                                text = strings.newDeckManual,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurface,
                             )
@@ -498,10 +511,12 @@ fun MyDecksScreen(
                         .clip(RoundedCornerShape(12.dp))
                         .clickable {
                             showCreateSheet = false
-                            if (state.profile.isPremium) {
+                            if (!state.appConfig.aiGeneratorEnabled) {
+                                toastMessage = strings.aiFeatureDisabled
+                            } else if (state.profile.isPremium) {
                                 onOpenAiGenerator()
                             } else {
-                                onRequirePremium("ميزة Premium")
+                                onRequirePremium(strings.premiumFeatureTitle)
                             }
                         }
                         .testTag("create_ai_deck_option"),
@@ -521,7 +536,7 @@ fun MyDecksScreen(
                                 tint = colors.premiumViolet,
                             )
                             Text(
-                                text = "إنشاء بالـ AI",
+                                text = strings.newDeckAi,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurface,
                             )
@@ -531,7 +546,7 @@ fun MyDecksScreen(
                             shape = CircleShape,
                         ) {
                             Text(
-                                text = "Premium",
+                                text = strings.premiumLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = colors.onPremiumViolet,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
@@ -545,7 +560,6 @@ fun MyDecksScreen(
         }
     }
 
-    // Free Plan Limit Dialog
     if (showLimitDialog) {
         AlertDialog(
             onDismissRequest = { showLimitDialog = false },
@@ -560,14 +574,18 @@ fun MyDecksScreen(
             },
             title = {
                 Text(
-                    text = "وصلت للحد الأقصى",
+                    text = strings.premiumFeatureTitle,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                 )
             },
             text = {
                 Text(
-                    text = "الخطة المجانية تسمح بـ 3 Decks فقط. ترقّ إلى RCZ Premium لإنشاء مجموعات وبطاقات غير محدودة واستخدام الذكاء الاصطناعي.",
+                    text = if (strings.isArabic) {
+                        "الخطة المجانية تسمح بـ $maxFreeDecks مجموعات فقط. ترقّ إلى RCZ Premium لإنشاء مجموعات وبطاقات غير محدودة."
+                    } else {
+                        "The free plan allows up to $maxFreeDecks decks. Upgrade to RCZ Premium for unlimited decks and flashcards."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceMuted,
                 )
@@ -583,24 +601,23 @@ fun MyDecksScreen(
                         contentColor = colors.onPremiumViolet,
                     ),
                 ) {
-                    Text("ترقية لـ Premium")
+                    Text(strings.upgradeToPremium)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showLimitDialog = false }) {
-                    Text("لاحقاً", color = colors.onSurfaceMuted)
+                    Text(strings.cancel, color = colors.onSurfaceMuted)
                 }
             },
         )
     }
 
-    // Rename Dialog
     if (editingDeck != null) {
         var newTitle by remember(editingDeck) { mutableStateOf(editingDeck!!.title) }
         AlertDialog(
             onDismissRequest = { editingDeck = null },
             containerColor = colors.surfaceSubtle,
-            title = { Text("تعديل اسم الـ Deck", color = colors.onSurface) },
+            title = { Text(strings.renameDeck, color = colors.onSurface) },
             text = {
                 OutlinedTextField(
                     value = newTitle,
@@ -619,18 +636,17 @@ fun MyDecksScreen(
                         contentColor = colors.onBrandBlue,
                     ),
                 ) {
-                    Text("حفظ")
+                    Text(strings.save)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { editingDeck = null }) {
-                    Text("إلغاء", color = colors.onSurfaceMuted)
+                    Text(strings.cancel, color = colors.onSurfaceMuted)
                 }
             },
         )
     }
 
-    // Delete Confirmation Dialog
     if (deletingDeck != null) {
         val target = deletingDeck!!
         AlertDialog(
@@ -638,14 +654,18 @@ fun MyDecksScreen(
             containerColor = colors.surfaceSubtle,
             title = {
                 Text(
-                    text = "حذف الـ Deck",
+                    text = strings.deleteDeck,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                 )
             },
             text = {
                 Text(
-                    text = "هل أنت متأكد من حذف «${target.title}»؟ لن يمكنك استعادة البطاقات بعد الحذف.",
+                    text = if (strings.isArabic) {
+                        "هل أنت متأكد من حذف «${target.title}»؟"
+                    } else {
+                        "Are you sure you want to delete \"${target.title}\"?"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceMuted,
                 )
@@ -654,7 +674,7 @@ fun MyDecksScreen(
                 Button(
                     onClick = {
                         onDeleteDeck(target.id)
-                        toastMessage = "تم حذف «${target.title}»"
+                        toastMessage = target.title
                         deletingDeck = null
                     },
                     colors = ButtonDefaults.buttonColors(
@@ -662,12 +682,12 @@ fun MyDecksScreen(
                         contentColor = Color.White,
                     ),
                 ) {
-                    Text("حذف")
+                    Text(strings.delete)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deletingDeck = null }) {
-                    Text("إلغاء", color = colors.onSurfaceMuted)
+                    Text(strings.cancel, color = colors.onSurfaceMuted)
                 }
             },
         )
@@ -684,6 +704,7 @@ private fun DeckListCard(
     onRequestDelete: () -> Unit,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val fallbackAccent = deck.accent.toColor()
     val deckColor = remember(deck.colorHex, fallbackAccent) {
         deck.colorHex
@@ -747,14 +768,14 @@ private fun DeckListCard(
                                 border = BorderStroke(1.dp, deckColor.copy(alpha = 0.35f)),
                             ) {
                                 Text(
-                                    text = deck.subject,
+                                    text = localizeSubject(deck.subject, strings.isArabic),
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                                     color = deckColor,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                 )
                             }
                             Text(
-                                text = "${deck.totalCards} بطاقة",
+                                text = "${deck.totalCards} ${strings.cardsCountLabel}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurfaceMuted,
                             )
@@ -770,7 +791,7 @@ private fun DeckListCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.MoreVert,
-                                contentDescription = "خيارات المجموعة",
+                                contentDescription = strings.editProfile,
                                 tint = colors.onSurfaceMuted,
                             )
                         }
@@ -780,28 +801,33 @@ private fun DeckListCard(
                             containerColor = colors.surface,
                         ) {
                             DropdownMenuItem(
-                                text = { Text("بدء Exam Mode", color = colors.premiumViolet) },
+                                text = { Text(strings.examMode, color = colors.premiumViolet) },
                                 onClick = {
                                     menuExpanded = false
                                     onOpenExam()
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("تعديل", color = colors.onSurface) },
+                                text = { Text(strings.renameDeck, color = colors.onSurface) },
                                 onClick = {
                                     menuExpanded = false
                                     onEdit()
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("مشاركة", color = colors.onSurface) },
+                                text = {
+                                    Text(
+                                        if (strings.isArabic) "مشاركة" else "Share",
+                                        color = colors.onSurface,
+                                    )
+                                },
                                 onClick = {
                                     menuExpanded = false
                                     onShare()
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("حذف", color = colors.dangerRed) },
+                                text = { Text(strings.delete, color = colors.dangerRed) },
                                 onClick = {
                                     menuExpanded = false
                                     onRequestDelete()
@@ -824,14 +850,14 @@ private fun DeckListCard(
                         shape = CircleShape,
                     ) {
                         Text(
-                            text = if (isDue) "متأخر ${deck.dueToday}" else "مكتمل اليوم",
+                            text = if (isDue) "${deck.dueToday} ${strings.dueTodayLabel}" else strings.today,
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = pillText,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                     }
                     Text(
-                        text = "آخر مذاكرة: ${deck.lastReviewedLabel}",
+                        text = deck.lastReviewedLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceMuted,
                     )

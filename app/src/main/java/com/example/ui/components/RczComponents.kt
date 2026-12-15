@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Storefront
@@ -31,15 +32,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.size.Precision
 import com.example.model.DeckAccent
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.RczStrings
 import com.example.ui.theme.LocalRczColors
 import com.google.firebase.Firebase
 import com.google.firebase.storage.storage
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 
@@ -53,7 +62,23 @@ enum class MainTab(
     DECKS("decks", "Decks", Icons.Filled.Style, Icons.Outlined.Style),
     MARKETPLACE("marketplace", "Marketplace", Icons.Filled.Storefront, Icons.Outlined.Storefront),
     COMPETE("compete", "Compete", Icons.Filled.EmojiEvents, Icons.Outlined.EmojiEvents),
-    PROFILE("profile", "Profile", Icons.Filled.Person, Icons.Outlined.Person),
+    PROFILE("profile", "Profile", Icons.Filled.Person, Icons.Outlined.Person);
+
+    fun localizedLabel(strings: RczStrings): String = when (this) {
+        HOME -> strings.tabHome
+        DECKS -> strings.tabDecks
+        MARKETPLACE -> strings.tabMarketplace
+        COMPETE -> strings.tabCompete
+        PROFILE -> strings.tabProfile
+    }
+}
+
+private object StorageUrlMemoryCache {
+    private val urls = ConcurrentHashMap<String, String>()
+    fun get(gsUrl: String): String? = urls[gsUrl]
+    fun put(gsUrl: String, httpsUrl: String) {
+        urls[gsUrl] = httpsUrl
+    }
 }
 
 @Composable
@@ -64,25 +89,133 @@ fun RczNetworkImage(
     contentScale: ContentScale = ContentScale.Crop,
 ) {
     val colors = LocalRczColors.current
-    val resolvedModel by produceState<Any?>(initialValue = if (url.startsWith("gs://")) null else url, key1 = url) {
-        value = if (url.startsWith("gs://")) {
-            try {
-                Firebase.storage.getReferenceFromUrl(url).downloadUrl.await().toString()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
+    if (url.isBlank()) {
+        Box(
+            modifier = modifier.background(colors.surfaceSubtle),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Style,
+                contentDescription = contentDescription,
+                tint = colors.brandBlue.copy(alpha = 0.45f),
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        return
+    }
+    val context = LocalContext.current
+    val resolvedModel: String? = if (!url.startsWith("gs://")) {
+        url
+    } else {
+        val cached = StorageUrlMemoryCache.get(url)
+        if (cached != null) {
+            cached
         } else {
-            url
+            val fetched by produceState<String?>(initialValue = null, key1 = url) {
+                value = try {
+                    Firebase.storage.getReferenceFromUrl(url).downloadUrl.await().toString().also {
+                        StorageUrlMemoryCache.put(url, it)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            fetched
         }
     }
+    val imageRequest = androidx.compose.runtime.remember(resolvedModel, context) {
+        ImageRequest.Builder(context)
+            .data(resolvedModel)
+            .precision(Precision.INEXACT)
+            .crossfade(true)
+            .build()
+    }
     AsyncImage(
-        model = resolvedModel,
+        model = imageRequest,
         contentDescription = contentDescription,
         contentScale = contentScale,
         modifier = modifier.background(colors.surfaceSubtle),
     )
+}
+
+@Composable
+fun RczUserAvatar(
+    avatarUrl: String,
+    name: String,
+    size: Dp = 40.dp,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalRczColors.current
+    if (avatarUrl.isNotBlank()) {
+        RczNetworkImage(
+            url = avatarUrl,
+            contentDescription = name,
+            modifier = modifier
+                .size(size)
+                .clip(CircleShape),
+        )
+    } else {
+        val initials = name.trim()
+            .split(" ")
+            .filter { it.isNotBlank() }
+            .take(2)
+            .joinToString("") { it.first().uppercaseChar().toString() }
+            .ifBlank { "R" }
+        Box(
+            modifier = modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(colors.brandBlue.copy(alpha = 0.16f))
+                .border(1.dp, colors.brandBlue.copy(alpha = 0.35f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = initials,
+                fontWeight = FontWeight.Bold,
+                fontSize = (size.value * 0.36f).coerceIn(11f, 28f).sp,
+                color = colors.brandBlue,
+            )
+        }
+    }
+}
+
+@Composable
+fun LanguageToggleChip(
+    languageCode: String,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalRczColors.current
+    val nextLabel = if (languageCode == "en") "العربية" else "EN"
+    Surface(
+        onClick = onToggle,
+        shape = CircleShape,
+        color = colors.surfaceSubtle,
+        border = BorderStroke(1.dp, colors.border),
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .testTag("language_toggle_chip"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Language,
+                contentDescription = LocalAppStrings.current.languageTitle,
+                tint = colors.brandBlue,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = nextLabel,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.onSurface,
+            )
+        }
+    }
 }
 
 @Composable
@@ -92,6 +225,7 @@ fun ThemeToggleButton(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     IconButton(
         onClick = onToggle,
         modifier = modifier
@@ -100,7 +234,7 @@ fun ThemeToggleButton(
     ) {
         Icon(
             imageVector = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
-            contentDescription = "تبديل المظهر",
+            contentDescription = strings.toggleTheme,
             tint = colors.onSurfaceMuted,
         )
     }
@@ -109,10 +243,11 @@ fun ThemeToggleButton(
 @Composable
 fun RczBackButton(
     onClick: () -> Unit,
-    contentDescription: String = "رجوع",
+    contentDescription: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     IconButton(
         onClick = onClick,
         modifier = modifier
@@ -121,7 +256,7 @@ fun RczBackButton(
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-            contentDescription = contentDescription,
+            contentDescription = contentDescription ?: strings.back,
             tint = colors.onSurfaceMuted,
         )
     }
@@ -134,6 +269,7 @@ fun RczBottomNavBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     Surface(
         color = colors.surface,
         modifier = modifier.fillMaxWidth(),
@@ -151,6 +287,7 @@ fun RczBottomNavBar(
                 MainTab.entries.forEach { tab ->
                     val selected = tab == currentTab
                     val tint = if (selected) colors.brandBlue else colors.onSurfaceMuted
+                    val tabLabel = tab.localizedLabel(strings)
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -163,12 +300,12 @@ fun RczBottomNavBar(
                     ) {
                         Icon(
                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = tab.label,
+                            contentDescription = tabLabel,
                             tint = tint,
                             modifier = Modifier.size(22.dp),
                         )
                         Text(
-                            text = tab.label,
+                            text = tabLabel,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             ),
@@ -233,7 +370,7 @@ fun RczToastBanner(
             color = colors.surfaceSubtle,
             shape = CircleShape,
             border = BorderStroke(1.dp, accentColor ?: colors.brandBlue),
-            shadowElevation = 6.dp,
+            tonalElevation = 1.dp,
             modifier = modifier.padding(horizontal = 24.dp, vertical = 12.dp),
         ) {
             Text(

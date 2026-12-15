@@ -13,7 +13,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.TrackChanges
@@ -28,6 +31,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,9 +40,12 @@ import androidx.compose.ui.unit.sp
 import com.example.model.Deck
 import com.example.model.MarketplaceProduct
 import com.example.model.SellerBadge
+import com.example.model.StarterCard
 import com.example.ui.components.RczNetworkImage
 import com.example.ui.components.ThemeToggleButton
 import com.example.ui.components.toColor
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.localizeSubject
 import com.example.ui.state.RczUiState
 import com.example.ui.theme.LocalRczColors
 import java.text.NumberFormat
@@ -58,31 +65,27 @@ fun HomeDashboardScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     var showNotificationsSheet by remember { mutableStateOf(false) }
 
     val numberFormatter = remember { NumberFormat.getNumberInstance(Locale.US) }
-    val topProducts = remember(state.products) {
-        state.products
-            .sortedWith(
-                compareByDescending<MarketplaceProduct> { it.salesCount }
-                    .thenByDescending { it.reviewCount },
-            )
-            .take(4)
+    val topProducts = remember(state.featuredProducts, state.products) {
+        (state.featuredProducts.ifEmpty { state.products }).take(4)
     }
 
-    val fallbackTargetMillis = remember { System.currentTimeMillis() + 8_078_000L }
-    val competitionTitle = state.upcomingCompetition?.title ?: "تحدي الطب البشري"
-    val competitionTargetMillis = state.upcomingCompetition?.startTimeMillis ?: fallbackTargetMillis
+    val activeStarterCards = remember(state.starterCards) {
+        state.starterCards.filter { it.active }
+    }
 
-    var countdownText by remember(competitionTargetMillis) {
-        mutableStateOf(formatCountdown(competitionTargetMillis - System.currentTimeMillis()))
+    val upcomingComp = state.upcomingCompetition
+
+    val announcementText = if (strings.isArabic) {
+        state.appConfig.announcementAr
+    } else {
+        state.appConfig.announcementEn.ifBlank { state.appConfig.announcementAr }
     }
-    LaunchedEffect(competitionTargetMillis) {
-        while (true) {
-            countdownText = formatCountdown(competitionTargetMillis - System.currentTimeMillis())
-            delay(1000L)
-        }
-    }
+
+    val welcomeName = state.profile.firstName.ifBlank { strings.guestStudentName }
 
     LazyColumn(
         modifier = modifier
@@ -99,17 +102,32 @@ fun HomeDashboardScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "مرحباً، ${state.profile.firstName}",
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f),
-                )
+                ) {
+                    if (state.appConfig.appLogoUrl.isNotBlank()) {
+                        RczNetworkImage(
+                            url = state.appConfig.appLogoUrl,
+                            contentDescription = state.appConfig.appNameAr,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp)),
+                        )
+                    }
+                    Text(
+                        text = "${strings.welcomeBack} $welcomeName",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -133,7 +151,7 @@ fun HomeDashboardScreen(
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
-                                text = "${state.profile.currentStreakDays} أيام",
+                                text = "${state.profile.currentStreakDays} ${strings.daysUnit}",
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = colors.streakOrange,
                             )
@@ -157,7 +175,7 @@ fun HomeDashboardScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Notifications,
-                                contentDescription = "الإشعارات",
+                                contentDescription = strings.notificationsTitle,
                                 tint = colors.onSurfaceMuted,
                             )
                         }
@@ -168,27 +186,74 @@ fun HomeDashboardScreen(
             }
         }
 
+        // Optional Admin Live Announcement Banner
+        if (announcementText.isNotBlank()) {
+            item {
+                Surface(
+                    color = colors.brandBlue.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, colors.brandBlue.copy(alpha = 0.4f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_admin_announcement"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Campaign,
+                            contentDescription = null,
+                            tint = colors.brandBlue,
+                        )
+                        Text(
+                            text = announcementText,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            color = colors.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Optional Admin Hero Banner Image
+        if (state.appConfig.splashBannerUrl.isNotBlank()) {
+            item {
+                RczNetworkImage(
+                    url = state.appConfig.splashBannerUrl,
+                    contentDescription = if (strings.isArabic) state.appConfig.appNameAr else state.appConfig.appNameEn,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(132.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .testTag("home_admin_banner"),
+                )
+            }
+        }
+
         // Stats Row (LazyRow of 3 cards)
         item {
-            val statsCards = remember(state.profile, colors) {
+            val statsCards = remember(state.profile, colors, strings) {
                 listOf(
                     StatCardUi(
                         id = "today_cards",
-                        title = "البطاقات المراجعة اليوم",
+                        title = "${strings.dailyGoalTitle} (${state.profile.dailyGoal})",
                         value = numberFormatter.format(state.profile.cardsReviewedToday),
                         icon = Icons.Outlined.Style,
                         accent = colors.brandBlue,
                     ),
                     StatCardUi(
                         id = "current_streak",
-                        title = "Streak الحالي",
+                        title = strings.streakTitle,
                         value = state.profile.currentStreakDays.toString(),
                         icon = Icons.Filled.LocalFireDepartment,
                         accent = colors.streakOrange,
                     ),
                     StatCardUi(
                         id = "rcz_coins",
-                        title = "RCZ Coins",
+                        title = strings.coinsTitle,
                         value = numberFormatter.format(state.profile.rczCoins),
                         icon = Icons.Filled.MonetizationOn,
                         accent = colors.coinGold,
@@ -209,10 +274,33 @@ fun HomeDashboardScreen(
                         value = card.value,
                         label = card.title,
                         modifier = Modifier
-                            .width(148.dp)
+                            .width(156.dp)
                             .height(122.dp)
                             .testTag("home_stat_${card.id}"),
                     )
+                }
+            }
+        }
+
+        // Admin-Published Starter Flashcards Section (if Admin added any)
+        if (activeStarterCards.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = strings.starterCardsTitle,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.onSurface,
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_starter_cards_row"),
+                    ) {
+                        items(activeStarterCards, key = { it.id }) { card ->
+                            StarterFlipCard(card = card)
+                        }
+                    }
                 }
             }
         }
@@ -226,7 +314,7 @@ fun HomeDashboardScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "استمر من حيث توقفت",
+                        text = strings.startStudying,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -242,7 +330,7 @@ fun HomeDashboardScreen(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Exam Mode",
+                            text = strings.examMode,
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.premiumViolet,
                         )
@@ -257,7 +345,7 @@ fun HomeDashboardScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = "لا توجد مجموعات دراسية بعد — أنشئ أول Deck من تبويب Decks لتبدأ المراجعة.",
+                            text = strings.noDecksYetHome,
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceMuted,
                             modifier = Modifier.padding(16.dp),
@@ -281,83 +369,110 @@ fun HomeDashboardScreen(
             }
         }
 
-        // Upcoming Competition Section
+        // Upcoming Competition Section (Zero fake fallbacks)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "مسابقة قادمة",
+                    text = strings.upcomingCompetition,
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                 )
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(colors.brandBlue, colors.premiumViolet),
-                            ),
-                        )
-                        .padding(20.dp)
-                        .testTag("home_upcoming_competition_card"),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(
-                                text = competitionTitle,
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
+                if (upcomingComp != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(colors.brandBlue, colors.premiumViolet),
+                                ),
                             )
-                            Surface(
-                                color = Color(0xFF0F0F14).copy(alpha = 0.85f),
-                                shape = CircleShape,
+                            .padding(20.dp)
+                            .testTag("home_upcoming_competition_card"),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f),
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                Text(
+                                    text = upcomingComp.title,
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = Color.White,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Surface(
+                                    color = Color(0xFF0F0F14).copy(alpha = 0.85f),
+                                    shape = CircleShape,
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Timer,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                    Text(
-                                        text = countdownText,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = Color.White,
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Timer,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                        UpcomingCountdownText(startTimeMillis = upcomingComp.startTimeMillis)
+                                    }
                                 }
                             }
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Button(
+                                onClick = onOpenCompete,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.White,
+                                    contentColor = Color(0xFF111827),
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("home_join_competition_button"),
+                            ) {
+                                Text(
+                                    text = strings.joinNow,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                )
+                            }
                         }
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Button(
-                            onClick = onOpenCompete,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.White,
-                                contentColor = Color(0xFF111827),
-                            ),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 48.dp)
-                                .testTag("home_join_competition_button"),
+                    }
+                } else {
+                    Surface(
+                        color = colors.surfaceSubtle,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, colors.border),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable(onClick = onOpenCompete)
+                            .testTag("home_upcoming_competition_empty"),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
+                            Icon(
+                                imageVector = Icons.Outlined.EmojiEvents,
+                                contentDescription = null,
+                                tint = colors.onSurfaceMuted,
+                            )
                             Text(
-                                text = "انضم",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                text = strings.noUpcomingCompetition,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceMuted,
+                                modifier = Modifier.weight(1f),
                             )
                         }
                     }
@@ -369,23 +484,49 @@ fun HomeDashboardScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "من المتجر",
+                    text = strings.featuredMarketplace,
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                 )
 
-                LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("home_marketplace_row"),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(topProducts, key = { it.id }) { product ->
-                        HomeMarketplaceCard(
-                            product = product,
-                            onClick = { onOpenProduct(product.id) },
-                            modifier = Modifier.width(184.dp),
-                        )
+                if (topProducts.isEmpty()) {
+                    Surface(
+                        color = colors.surfaceSubtle,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, colors.border),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Storefront,
+                                contentDescription = null,
+                                tint = colors.onSurfaceMuted,
+                            )
+                            Text(
+                                text = strings.noMarketplaceYet,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceMuted,
+                            )
+                        }
+                    }
+                } else {
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_marketplace_row"),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(topProducts, key = { it.id }) { product ->
+                            HomeMarketplaceCard(
+                                product = product,
+                                onClick = { onOpenProduct(product.id) },
+                                modifier = Modifier.width(184.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -409,19 +550,19 @@ fun HomeDashboardScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "الإشعارات",
+                        text = strings.notificationsTitle,
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.onSurface,
                     )
                     if (state.notifications.isNotEmpty()) {
                         TextButton(onClick = onClearNotifications) {
-                            Text(text = "مسح الكل", color = colors.brandBlue)
+                            Text(text = strings.clearAll, color = colors.brandBlue)
                         }
                     }
                 }
                 if (state.notifications.isEmpty()) {
                     Text(
-                        text = "لا توجد إشعارات جديدة حالياً.",
+                        text = strings.noNotifications,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceMuted,
                         modifier = Modifier.padding(vertical = 16.dp),
@@ -463,6 +604,71 @@ fun HomeDashboardScreen(
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StarterFlipCard(card: StarterCard) {
+    val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
+    var flipped by remember(card.id) { mutableStateOf(false) }
+
+    Surface(
+        color = colors.surfaceSubtle,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, if (flipped) colors.successGreen else colors.brandBlue.copy(alpha = 0.5f)),
+        modifier = Modifier
+            .width(232.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { flipped = !flipped }
+            .testTag("starter_card_${card.id}"),
+    ) {
+        Column {
+            if (card.imageUrl.isNotBlank()) {
+                RczNetworkImage(
+                    url = card.imageUrl,
+                    contentDescription = card.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(92.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        color = colors.brandBlue.copy(alpha = 0.14f),
+                        shape = CircleShape,
+                    ) {
+                        Text(
+                            text = localizeSubject(card.subject.ifBlank { card.title }, strings.isArabic),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.brandBlue,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                    Text(
+                        text = if (flipped) strings.answerLabelFace else strings.tapToFlip,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (flipped) colors.successGreen else colors.onSurfaceMuted,
+                    )
+                }
+                Text(
+                    text = if (flipped) card.answer else card.question,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.onSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -536,6 +742,7 @@ private fun ContinueDeckCard(
     onContinue: () -> Unit,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val accent = deck.accent.toColor()
     Surface(
         color = colors.surfaceSubtle,
@@ -594,7 +801,7 @@ private fun ContinueDeckCard(
                     )
 
                     Text(
-                        text = "${deck.subject} • ${deck.totalCards} بطاقة",
+                        text = "${localizeSubject(deck.subject, strings.isArabic)} • ${deck.totalCards} ${strings.cardsCountLabel}",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceMuted,
                         maxLines = 1,
@@ -616,7 +823,7 @@ private fun ContinueDeckCard(
                         .testTag("continue_deck_${deck.id}"),
                 ) {
                     Text(
-                        text = "كمّل",
+                        text = strings.continueLabel,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     )
                 }
@@ -632,6 +839,7 @@ private fun HomeMarketplaceCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val badgeColor = when (product.sellerBadge) {
         SellerBadge.ELITE -> colors.coinGold
         SellerBadge.TOP -> colors.streakOrange
@@ -675,7 +883,7 @@ private fun HomeMarketplaceCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "${product.priceEgp} جنيه",
+                        text = "${product.priceEgp} ${strings.currencyEgp}",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.brandBlue,
                     )
@@ -696,7 +904,7 @@ private fun HomeMarketplaceCard(
                                 modifier = Modifier.size(12.dp),
                             )
                             Text(
-                                text = product.sellerShortName,
+                                text = product.sellerShortName.ifBlank { "RCZ" },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurface,
                                 maxLines = 1,
@@ -708,4 +916,22 @@ private fun HomeMarketplaceCard(
             }
         }
     }
+}
+
+@Composable
+private fun UpcomingCountdownText(startTimeMillis: Long) {
+    var countdownText by remember(startTimeMillis) {
+        mutableStateOf(formatCountdown(startTimeMillis - System.currentTimeMillis()))
+    }
+    LaunchedEffect(startTimeMillis) {
+        while (true) {
+            countdownText = formatCountdown(startTimeMillis - System.currentTimeMillis())
+            delay(1000L)
+        }
+    }
+    Text(
+        text = countdownText,
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+        color = Color.White,
+    )
 }

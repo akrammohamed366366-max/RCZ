@@ -23,21 +23,44 @@ import {
   UsersDirectoryView,
 } from './components/AdminSubViews';
 import {
+  AppControlView,
+  CompetitionsControlView,
+  StarterCardsControlView,
+  WithdrawalsControlView,
+} from './components/AppControlViews';
+import {
+  DEFAULT_APP_GLOBAL_CONFIG,
+  adminUpdateUser,
   approveMarketplaceItem,
+  createCompetition,
+  deleteMarketplaceProduct,
+  deleteStarterCard,
+  deleteTournament,
   getStartOfTodayMillis,
   markAdminNotificationRead,
+  moderateWithdrawal,
   rejectMarketplaceItem,
   resolveAdminReport,
+  resolveBugReport,
   saveAdminSettings,
+  saveAppConfig,
+  saveStarterCard,
   subscribeAdminLogs,
   subscribeAdminNotifications,
   subscribeAdminReports,
   subscribeAdminSettings,
+  subscribeAppConfig,
+  subscribeBugReports,
   subscribeMarketplaceItems,
   subscribeOrders,
   subscribePendingQueueCount,
+  subscribeStarterCards,
+  subscribeTournaments,
   subscribeUsers,
+  subscribeWithdrawals,
   toggleProductFeatured,
+  updateMarketplaceProduct,
+  uploadBrandImage,
 } from './lib/adminService';
 import {
   initFirebaseHandles,
@@ -49,11 +72,16 @@ import type {
   AdminNotificationRecord,
   AdminReportRecord,
   AdminSettingsConfig,
+  AppGlobalConfig,
+  BugReportRecord,
   MarketplaceItem,
   NavTabId,
   OrderRecord,
   RejectionReasonOption,
+  StarterCardRecord,
+  TournamentRecord,
   UserRecord,
+  WithdrawalRecord,
 } from './types/admin';
 
 type AuthCheckState =
@@ -74,10 +102,15 @@ export function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Live Firestore collections
+  const [appConfig, setAppConfig] = useState<AppGlobalConfig>(DEFAULT_APP_GLOBAL_CONFIG);
   const [marketplaceItems, setMarketplaceItems] = useState<MarketplaceItem[]>([]);
   const [livePendingCount, setLivePendingCount] = useState(0);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [users, setUsers] = useState<UserRecord[]>([]);
+  const [starterCards, setStarterCards] = useState<StarterCardRecord[]>([]);
+  const [withdrawals, setWithdrawals] = useState<WithdrawalRecord[]>([]);
+  const [tournaments, setTournaments] = useState<TournamentRecord[]>([]);
+  const [bugReports, setBugReports] = useState<BugReportRecord[]>([]);
   const [reports, setReports] = useState<AdminReportRecord[]>([]);
   const [logs, setLogs] = useState<AdminLogRecord[]>([]);
   const [notifications, setNotifications] = useState<AdminNotificationRecord[]>([]);
@@ -103,7 +136,6 @@ export function App() {
     window.setTimeout(() => setToast(null), 3200);
   };
 
-  // 1. Resolve Firebase config + check Firebase Auth on load + verify users/{uid}/role == "admin"
   useEffect(() => {
     let unsubAuth: (() => void) | undefined;
     let active = true;
@@ -144,7 +176,7 @@ export function App() {
             window.history.replaceState(null, '', '/');
           }
           const adminName = String(
-            userSnap.data()?.name || user.displayName || user.email || 'مشرف RCZ',
+            userSnap.data()?.name || user.displayName || user.email || 'RCZ Admin',
           );
           setAuthState({ status: 'authorized', user, adminName });
         } catch (err) {
@@ -163,7 +195,6 @@ export function App() {
     };
   }, []);
 
-  // 2. Real-time Firestore onSnapshot listeners once authorized as admin
   useEffect(() => {
     if (authState.status !== 'authorized' || !handles) return;
 
@@ -172,10 +203,15 @@ export function App() {
     };
 
     const unsubs = [
+      subscribeAppConfig(handles.db, setAppConfig, handleSnapError('appConfig')),
       subscribeMarketplaceItems(handles.db, setMarketplaceItems, handleSnapError('marketplace')),
       subscribePendingQueueCount(handles.db, setLivePendingCount, handleSnapError('pendingCount')),
       subscribeOrders(handles.db, setOrders, handleSnapError('orders')),
       subscribeUsers(handles.db, setUsers, handleSnapError('users')),
+      subscribeStarterCards(handles.db, setStarterCards, handleSnapError('starterCards')),
+      subscribeWithdrawals(handles.db, setWithdrawals, handleSnapError('withdrawals')),
+      subscribeTournaments(handles.db, setTournaments, handleSnapError('tournaments')),
+      subscribeBugReports(handles.db, setBugReports, handleSnapError('bugReports')),
       subscribeAdminReports(handles.db, setReports, handleSnapError('reports')),
       subscribeAdminLogs(handles.db, setLogs, handleSnapError('logs')),
       subscribeAdminNotifications(handles.db, setNotifications, handleSnapError('notifications')),
@@ -187,24 +223,34 @@ export function App() {
     };
   }, [authState.status, handles]);
 
-  // Real-time today's stats computed from Firestore snapshots
   const dashboardStats = useMemo(() => {
     const startOfToday = getStartOfTodayMillis();
     const todayOrders = orders.filter((o) => o.createdAtMillis >= startOfToday);
     const todaySalesEgp = todayOrders.reduce((acc, o) => acc + (Number.isFinite(o.amount) ? o.amount : 0), 0);
-    const todayCommissionEgp = Math.round(todaySalesEgp * 0.13 * 100) / 100;
+    const rate = appConfig.commissionPercent / 100;
+    const todayCommissionEgp = todayOrders.reduce(
+      (acc, o) => acc + (Number.isFinite(o.rczCommission) && o.rczCommission > 0 ? o.rczCommission : o.amount * rate),
+      0,
+    );
     const newUsersToday = users.filter((u) => u.createdAtMillis >= startOfToday).length;
     return {
       todaySalesEgp,
-      todayCommissionEgp,
+      todayCommissionEgp: Math.round(todayCommissionEgp * 100) / 100,
       pendingCount: livePendingCount,
       newUsersToday,
     };
-  }, [orders, users, livePendingCount]);
+  }, [orders, users, livePendingCount, appConfig.commissionPercent]);
 
   const openReportsCount = useMemo(
-    () => reports.filter((r) => !r.status || r.status === 'open').length,
-    [reports],
+    () =>
+      reports.filter((r) => !r.status || r.status === 'open').length +
+      bugReports.filter((b) => b.status === 'open').length,
+    [reports, bugReports],
+  );
+
+  const pendingWithdrawalsCount = useMemo(
+    () => withdrawals.filter((w) => w.status === 'pending').length,
+    [withdrawals],
   );
 
   const pendingItems = useMemo(
@@ -212,7 +258,6 @@ export function App() {
     [marketplaceItems],
   );
 
-  // Auth handlers
   const handleGoogleLogin = async () => {
     if (!handles) return;
     setAuthError(null);
@@ -244,7 +289,6 @@ export function App() {
     await signOut(handles.auth);
   };
 
-  // Moderation handlers
   const handleApprove = async (item: MarketplaceItem) => {
     if (!handles || authState.status !== 'authorized') return;
     setBusyItemId(item.id);
@@ -291,21 +335,11 @@ export function App() {
     }
   };
 
-  const handleResolveReport = async (id: string, status: 'resolved' | 'dismissed') => {
-    if (!handles || authState.status !== 'authorized') return;
-    try {
-      await resolveAdminReport(handles.db, id, status, authState.user.uid);
-      showToast(status === 'resolved' ? 'تمت معالجة البلاغ' : 'تم تجاهل البلاغ', 'success');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'تعذر تحديث البلاغ', 'error');
-    }
-  };
-
   const handleSaveSettings = async (next: AdminSettingsConfig) => {
     if (!handles || authState.status !== 'authorized') return;
     try {
       await saveAdminSettings(handles.db, next, authState.user.uid);
-      showToast('تم حفظ إعدادات المنصة', 'success');
+      showToast('تم حفظ إعدادات المراجعة', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'تعذر حفظ الإعدادات', 'error');
     }
@@ -364,6 +398,7 @@ export function App() {
         onSelectTab={setActiveTab}
         pendingCount={dashboardStats.pendingCount}
         openReportsCount={openReportsCount}
+        pendingWithdrawalsCount={pendingWithdrawalsCount}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
@@ -384,7 +419,6 @@ export function App() {
         onOpenReviewQueue={() => setActiveTab('review_queue')}
       />
 
-      {/* Scrollable Main Content */}
       <main
         dir="rtl"
         className="pt-20 pb-12 px-4 sm:px-6 lg:pl-[264px] min-h-screen space-y-6"
@@ -392,6 +426,7 @@ export function App() {
         <DashboardStatsRow
           todaySalesEgp={dashboardStats.todaySalesEgp}
           todayCommissionEgp={dashboardStats.todayCommissionEgp}
+          commissionPercent={appConfig.commissionPercent}
           pendingCount={dashboardStats.pendingCount}
           newUsersToday={dashboardStats.newUsersToday}
         />
@@ -401,6 +436,7 @@ export function App() {
             orders={orders}
             logs={logs}
             pendingItems={pendingItems}
+            commissionPercent={appConfig.commissionPercent}
             onOpenReviewQueue={() => setActiveTab('review_queue')}
             onPreviewItem={(item) => setReviewItem(item)}
           />
@@ -417,24 +453,105 @@ export function App() {
           />
         )}
 
-        {activeTab === 'published' && (
+        {activeTab === 'published' && handles && (
           <PublishedContentView
             items={marketplaceItems}
             busyItemId={busyItemId}
             onPreview={(item) => setReviewItem(item)}
             onToggleFeatured={handleToggleFeatured}
+            onEdit={async (id, updates) => {
+              await updateMarketplaceProduct(handles.db, id, updates);
+              showToast('تم تحديث المنتج', 'success');
+            }}
+            onDelete={async (id) => {
+              await deleteMarketplaceProduct(handles.db, id);
+              showToast('تم حذف المنتج', 'info');
+            }}
             onReject={(item) => setRejectItem(item)}
           />
         )}
 
-        {activeTab === 'reports' && (
-          <ReportsView reports={reports} onResolve={handleResolveReport} />
+        {activeTab === 'app_control' && handles && (
+          <AppControlView
+            config={appConfig}
+            onSave={async (next) => {
+              await saveAppConfig(handles.db, next, authState.user.uid);
+              showToast('تم حفظ وتعميم إعدادات التطبيق', 'success');
+            }}
+            onUploadImage={(file, folder) => uploadBrandImage(handles.storage, file, folder)}
+          />
         )}
 
-        {activeTab === 'users' && <UsersDirectoryView users={users} />}
+        {activeTab === 'cards' && handles && (
+          <StarterCardsControlView
+            cards={starterCards}
+            onSaveCard={async (card) => {
+              await saveStarterCard(handles.db, card);
+              showToast('تم نشر الكارت في التطبيق', 'success');
+            }}
+            onDeleteCard={async (id) => {
+              await deleteStarterCard(handles.db, id);
+              showToast('تم حذف الكارت', 'info');
+            }}
+            onUploadImage={(file, folder) => uploadBrandImage(handles.storage, file, folder)}
+          />
+        )}
+
+        {activeTab === 'withdrawals' && handles && (
+          <WithdrawalsControlView
+            withdrawals={withdrawals}
+            onModerate={async (item, status) => {
+              await moderateWithdrawal(handles.db, item, status, authState.user.uid);
+              showToast(status === 'completed' ? 'تم اعتماد التحويل' : 'تم رفض الطلب وإرجاع الرصيد', 'success');
+            }}
+          />
+        )}
+
+        {activeTab === 'competitions' && handles && (
+          <CompetitionsControlView
+            tournaments={tournaments}
+            onCreate={async (title, target, prizeCoins, isPrem, hrs) => {
+              await createCompetition(handles.db, title, target, prizeCoins, isPrem, hrs);
+              showToast('تم إنشاء المسابقة', 'success');
+            }}
+            onDelete={async (id) => {
+              await deleteTournament(handles.db, id);
+              showToast('تم حذف البطولة', 'info');
+            }}
+          />
+        )}
+
+        {activeTab === 'reports' && handles && (
+          <ReportsView
+            reports={reports}
+            bugReports={bugReports}
+            onResolve={async (id, status) => {
+              await resolveAdminReport(handles.db, id, status, authState.user.uid);
+              showToast(status === 'resolved' ? 'تمت معالجة البلاغ' : 'تم تجاهل البلاغ', 'success');
+            }}
+            onResolveBug={async (id) => {
+              await resolveBugReport(handles.db, id);
+              showToast('تم إغلاق بلاغ العطل', 'success');
+            }}
+          />
+        )}
+
+        {activeTab === 'users' && handles && (
+          <UsersDirectoryView
+            users={users}
+            onUpdateUser={async (uid, updates) => {
+              await adminUpdateUser(handles.db, uid, updates, authState.user.uid);
+              showToast('تم تحديث بيانات المستخدم', 'success');
+            }}
+          />
+        )}
 
         {activeTab === 'settings' && (
-          <AdminSettingsView settings={settings} onSave={handleSaveSettings} />
+          <AdminSettingsView
+            settings={settings}
+            commissionPercent={appConfig.commissionPercent}
+            onSave={handleSaveSettings}
+          />
         )}
       </main>
 

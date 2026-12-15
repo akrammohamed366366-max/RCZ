@@ -5,6 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,9 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.firebase.AuthManager
@@ -29,6 +35,8 @@ import com.example.firebase.configureAppCheck
 import com.example.ui.components.MainTab
 import com.example.ui.components.RczBottomNavBar
 import com.example.ui.components.RczToastBanner
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.stringsForLanguage
 import com.example.ui.screens.admin.AdminReviewPanelScreen
 import com.example.ui.screens.auth.LoginRegisterScreen
 import com.example.ui.screens.auth.OnboardingScreen
@@ -53,6 +61,7 @@ import com.example.ui.screens.settings.SettingsScreen
 import com.example.ui.screens.settings.WithdrawScreen
 import com.example.ui.screens.study.ExamModeScreen
 import com.example.ui.screens.study.FlashcardStudyScreen
+import com.example.ui.state.ActiveDataScope
 import com.example.ui.state.RczUiState
 import com.example.ui.state.RczViewModel
 import com.example.ui.theme.DangerRed
@@ -62,6 +71,7 @@ import com.example.ui.theme.LocalRczColors
 import com.example.ui.theme.RczTheme
 import com.example.ui.theme.SuccessGreen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 object RczRoutes {
     const val SPLASH = "splash"
@@ -130,15 +140,29 @@ class MainActivity : ComponentActivity() {
                 else -> 1f
             }
 
-            RczTheme(
-                darkTheme = state.settings.isDarkTheme,
-                fontScaleMultiplier = fontMultiplier,
+            val strings = remember(state.settings.languageCode) {
+                stringsForLanguage(state.settings.languageCode)
+            }
+            val layoutDir = if (state.settings.languageCode == "en") {
+                LayoutDirection.Ltr
+            } else {
+                LayoutDirection.Rtl
+            }
+
+            CompositionLocalProvider(
+                LocalAppStrings provides strings,
+                LocalLayoutDirection provides layoutDir,
             ) {
-                RczNavRoot(
-                    state = state,
-                    viewModel = viewModel,
-                    credentialManager = credentialManager,
-                )
+                RczTheme(
+                    darkTheme = state.settings.isDarkTheme,
+                    fontScaleMultiplier = fontMultiplier,
+                ) {
+                    RczNavRoot(
+                        state = state,
+                        viewModel = viewModel,
+                        credentialManager = credentialManager,
+                    )
+                }
             }
         }
     }
@@ -151,9 +175,39 @@ private fun RczNavRoot(
     credentialManager: CredentialManager,
 ) {
     val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var activeTab by remember { mutableStateOf(MainTab.HOME) }
+
+    val targetDataScope = remember(currentRoute, activeTab) {
+        when {
+            currentRoute == RczRoutes.MAIN -> when (activeTab) {
+                MainTab.HOME -> ActiveDataScope.HOME
+                MainTab.DECKS -> ActiveDataScope.DECKS
+                MainTab.MARKETPLACE -> ActiveDataScope.MARKETPLACE
+                MainTab.COMPETE -> ActiveDataScope.COMPETE
+                MainTab.PROFILE -> ActiveDataScope.PROFILE
+            }
+            currentRoute == RczRoutes.CREATE_DECK ||
+                currentRoute == RczRoutes.AI_GENERATOR ||
+                currentRoute?.startsWith("study/") == true ||
+                currentRoute?.startsWith("exam/") == true -> ActiveDataScope.DECKS
+            currentRoute?.startsWith("product/") == true ||
+                currentRoute?.startsWith("purchase_success/") == true ||
+                currentRoute == RczRoutes.UPLOAD_SELL -> ActiveDataScope.MARKETPLACE
+            currentRoute == RczRoutes.MY_LISTINGS -> ActiveDataScope.MY_LISTINGS
+            currentRoute == RczRoutes.PAYMENT_METHODS ||
+                currentRoute == RczRoutes.WITHDRAW -> ActiveDataScope.PAYOUTS
+            currentRoute == RczRoutes.ADMIN -> ActiveDataScope.ADMIN
+            else -> ActiveDataScope.AUTH_ONLY
+        }
+    }
+
+    LaunchedEffect(targetDataScope) {
+        viewModel.setActiveDataScope(targetDataScope)
+    }
 
     val globalBannerMessage = state.errorMessage ?: state.statusMessage
     val isBannerError = state.errorMessage != null
@@ -165,14 +219,49 @@ private fun RczNavRoot(
         }
     }
 
+    val strings = LocalAppStrings.current
+
+    if (state.isSuspended) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(strings.userDisabledError) },
+            text = {
+                Text(
+                    if (strings.isArabic) {
+                        "يرجى التواصل مع الإدارة لإعادة تفعيل الحساب."
+                    } else {
+                        "Please contact an administrator to reactivate this account."
+                    },
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.clearSuspendedState()
+                        navController.navigate(RczRoutes.LOGIN) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    },
+                ) {
+                    Text(strings.confirm)
+                }
+            },
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
             startDestination = RczRoutes.SPLASH,
+            enterTransition = { fadeIn(animationSpec = tween(160)) },
+            exitTransition = { fadeOut(animationSpec = tween(140)) },
+            popEnterTransition = { fadeIn(animationSpec = tween(160)) },
+            popExitTransition = { fadeOut(animationSpec = tween(140)) },
             modifier = Modifier.fillMaxSize(),
         ) {
             composable(RczRoutes.SPLASH) {
                 SplashScreen(
+                    appConfig = state.appConfig,
                     onNavigateToHome = {
                         activeTab = MainTab.HOME
                         navController.navigate(RczRoutes.MAIN) {
@@ -190,7 +279,11 @@ private fun RczNavRoot(
             composable(RczRoutes.ONBOARDING) {
                 OnboardingScreen(
                     isDark = state.settings.isDarkTheme,
+                    languageCode = state.settings.languageCode,
                     onToggleTheme = { viewModel.toggleTheme() },
+                    onToggleLanguage = {
+                        viewModel.setLanguageCode(if (state.settings.languageCode == "en") "ar" else "en")
+                    },
                     onFinish = {
                         navController.navigate(RczRoutes.LOGIN) {
                             popUpTo(RczRoutes.ONBOARDING) { inclusive = true }
@@ -202,7 +295,12 @@ private fun RczNavRoot(
             composable(RczRoutes.LOGIN) {
                 LoginRegisterScreen(
                     isDark = state.settings.isDarkTheme,
+                    languageCode = state.settings.languageCode,
+                    appConfig = state.appConfig,
                     onToggleTheme = { viewModel.toggleTheme() },
+                    onToggleLanguage = {
+                        viewModel.setLanguageCode(if (state.settings.languageCode == "en") "ar" else "en")
+                    },
                     onCheckUserExists = { uid -> viewModel.checkUserDocumentExists(uid) },
                     onCreateRegisteredUser = { uid, name, email ->
                         viewModel.createRegisteredUserProfile(uid, name, email)
@@ -230,7 +328,12 @@ private fun RczNavRoot(
             composable(RczRoutes.PLAN_SELECTION) {
                 PlanSelectionScreen(
                     isDark = state.settings.isDarkTheme,
+                    languageCode = state.settings.languageCode,
+                    appConfig = state.appConfig,
                     onToggleTheme = { viewModel.toggleTheme() },
+                    onToggleLanguage = {
+                        viewModel.setLanguageCode(if (state.settings.languageCode == "en") "ar" else "en")
+                    },
                     onChooseFree = {
                         if (state.isSignedIn) {
                             viewModel.setPremium(false)
@@ -263,7 +366,7 @@ private fun RczNavRoot(
                         if (state.profile.isPremium) {
                             navController.navigate(RczRoutes.exam(deckId))
                         } else {
-                            viewModel.reportStatus("ميزة Premium")
+                            viewModel.reportStatus(strings.premiumFeatureTitle)
                             navController.navigate(RczRoutes.PREMIUM)
                         }
                     },
@@ -284,8 +387,29 @@ private fun RczNavRoot(
                             context = context,
                             credentialManager = credentialManager,
                             scope = scope,
-                            onAuthSuccess = { viewModel.reportStatus("تم تسجيل الدخول بنجاح") },
+                            languageCode = state.settings.languageCode,
+                            onAuthSuccess = { user ->
+                                scope.launch {
+                                    if (!viewModel.checkUserDocumentExists(user.uid)) {
+                                        val displayName = user.displayName?.takeIf { it.isNotBlank() }
+                                            ?: user.email?.substringBefore("@").orEmpty()
+                                        viewModel.createRegisteredUserProfile(user.uid, displayName, user.email.orEmpty())
+                                    }
+                                    viewModel.reportStatus(strings.loginSuccess)
+                                }
+                            },
                             onAuthError = { msg -> viewModel.reportError(msg) },
+                            onAuthResultDetails = { user, isNewUser ->
+                                scope.launch {
+                                    val existed = if (isNewUser) false else viewModel.checkUserDocumentExists(user.uid)
+                                    if (!existed) {
+                                        val displayName = user.displayName?.takeIf { it.isNotBlank() }
+                                            ?: user.email?.substringBefore("@").orEmpty()
+                                        viewModel.createRegisteredUserProfile(user.uid, displayName, user.email.orEmpty())
+                                    }
+                                    viewModel.reportStatus(strings.loginSuccess)
+                                }
+                            },
                         )
                     },
                     onLogout = {
@@ -368,6 +492,9 @@ private fun RczNavRoot(
                         firebaseUid = state.firebaseUid,
                         isAlreadyPremium = state.profile.isPremium,
                         initialBillingCycle = state.profile.billingCycle,
+                        monthlyPriceEgp = state.appConfig.monthlyPriceEgp,
+                        annualPriceEgp = state.appConfig.annualPriceEgp,
+                        languageCode = state.settings.languageCode,
                         onClose = { navController.popBackStack() },
                         onActivatePremium = { billingCycle, onSaved ->
                             viewModel.setPremium(true, billingCycle) { success ->
@@ -463,6 +590,8 @@ private fun RczNavRoot(
                 UploadSellScreen(
                     isSignedIn = state.isSignedIn,
                     isDarkTheme = state.settings.isDarkTheme,
+                    commissionPercent = state.appConfig.commissionPercent,
+                    languageCode = state.settings.languageCode,
                     uploadCoverUrl = state.uploadCoverUrl,
                     uploadFileUrl = state.uploadFileUrl,
                     uploadCoverProgress = state.uploadCoverProgress,
@@ -514,6 +643,9 @@ private fun RczNavRoot(
                     firebaseUid = state.firebaseUid,
                     isAlreadyPremium = state.profile.isPremium,
                     initialBillingCycle = state.profile.billingCycle,
+                    monthlyPriceEgp = state.appConfig.monthlyPriceEgp,
+                    annualPriceEgp = state.appConfig.annualPriceEgp,
+                    languageCode = state.settings.languageCode,
                     onClose = {
                         if (!navController.popBackStack()) {
                             activeTab = MainTab.HOME
@@ -541,6 +673,7 @@ private fun RczNavRoot(
                     state = state,
                     onBack = { navController.popBackStack() },
                     onToggleTheme = { viewModel.toggleTheme() },
+                    onLanguageChange = { viewModel.setLanguageCode(it) },
                     onFontSizeChange = { viewModel.setFontSizeStep(it) },
                     onDailyReminderChange = { viewModel.setDailyReminder(it) },
                     onReminderTimeChange = { viewModel.setReminderTime(it) },
@@ -610,9 +743,28 @@ private fun RczNavRoot(
                     state = state,
                     onBack = { navController.popBackStack() },
                     onToggleTheme = { viewModel.toggleTheme() },
+                    onToggleLanguage = {
+                        viewModel.setLanguageCode(if (state.settings.languageCode == "en") "ar" else "en")
+                    },
                     onOpenSettings = { navController.navigate(RczRoutes.SETTINGS) },
                     onApproveSubmission = { id -> viewModel.approveSubmission(id) },
                     onRejectSubmission = { id, reason -> viewModel.rejectSubmission(id, reason) },
+                    onSaveAppConfig = { cfg, cb -> viewModel.saveAppConfig(cfg, cb) },
+                    onUploadBrandImage = { uri, folder, cb -> viewModel.uploadBrandImage(uri, folder, cb) },
+                    onSaveStarterCard = { card, cb -> viewModel.saveStarterCard(card, cb) },
+                    onDeleteStarterCard = { id -> viewModel.deleteStarterCard(id) },
+                    onAdminUpdateUser = { uid, updates -> viewModel.adminUpdateUser(uid, updates) },
+                    onModerateWithdrawal = { item, status -> viewModel.adminModerateWithdrawal(item, status) },
+                    onCreateCompetition = { title, type, prize, isPrem, hrs, cb ->
+                        viewModel.adminCreateCompetition(title, type, prize, isPrem, hrs, cb)
+                    },
+                    onDeleteTournament = { id -> viewModel.adminDeleteTournament(id) },
+                    onResolveBugReport = { id, status -> viewModel.adminResolveBugReport(id, status) },
+                    onResolveReport = { id, status -> viewModel.adminResolveReport(id, status) },
+                    onUpdateMarketplaceProduct = { id, title, subj, desc, price, feat, status ->
+                        viewModel.adminUpdateMarketplaceProduct(id, title, subj, desc, price, feat, status)
+                    },
+                    onDeleteMarketplaceProduct = { id -> viewModel.adminDeleteMarketplaceProduct(id) },
                 )
             }
         }
@@ -650,6 +802,45 @@ private fun RczMainShell(
     viewModel: RczViewModel,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
+
+    if (state.appConfig.maintenanceMode && !state.isAdmin) {
+        val maintenanceText = if (strings.isArabic) {
+            state.appConfig.maintenanceMessageAr.ifBlank { strings.maintenanceTitle }
+        } else {
+            state.appConfig.maintenanceMessageEn.ifBlank { strings.maintenanceTitle }
+        }
+        Surface(
+            color = colors.surface,
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = strings.maintenanceTitle,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                        color = colors.brandBlue,
+                    )
+                    Text(
+                        text = maintenanceText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceMuted,
+                    )
+                }
+            }
+        }
+        return
+    }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 720.dp
@@ -666,18 +857,19 @@ private fun RczMainShell(
                     Spacer(modifier = Modifier.height(12.dp))
                     MainTab.entries.forEach { tab ->
                         val selected = tab == activeTab
+                        val tabLabel = tab.localizedLabel(strings)
                         NavigationRailItem(
                             selected = selected,
                             onClick = { onSelectTab(tab) },
                             icon = {
                                 Icon(
                                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                    contentDescription = tab.label,
+                                    contentDescription = tabLabel,
                                 )
                             },
                             label = {
                                 Text(
-                                    text = tab.label,
+                                    text = tabLabel,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     ),

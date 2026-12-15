@@ -4,11 +4,16 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.example.R
-import com.example.data.RczImages
 import com.example.data.RczSeedData
 import com.example.model.AchievementBadge
 import com.example.model.ActivityEvent
+import com.example.model.AdminBugReportItem
+import com.example.model.AdminOrderSummary
+import com.example.model.AdminReportItem
 import com.example.model.AdminSubmission
+import com.example.model.AdminUserSummary
+import com.example.model.AdminWithdrawalItem
+import com.example.model.AppGlobalConfig
 import com.example.model.Deck
 import com.example.model.DeckAccent
 import com.example.model.Flashcard
@@ -20,6 +25,7 @@ import com.example.model.ProductReview
 import com.example.model.QuizBattle
 import com.example.model.SellerBadge
 import com.example.model.SellerPublicProfile
+import com.example.model.StarterCard
 import com.example.model.SubmissionStatus
 import com.example.model.Tournament
 import com.example.model.UpcomingCompetition
@@ -55,6 +61,7 @@ import kotlinx.coroutines.tasks.await
 data class FirestoreUserSnapshot(
     val profile: UserProfile,
     val role: String,
+    val suspended: Boolean = false,
     val bookmarkedProductIds: Set<String>,
     val purchasedProductIds: Set<String>,
     val joinedCompetitionIds: Set<String>,
@@ -119,7 +126,10 @@ class RczFirebaseRepository(
     private fun roundTwoDecimals(value: Double): Double =
         (value * 100.0).roundToInt() / 100.0
 
-    suspend fun ensureUserProfileAndSeedIfNeeded(user: FirebaseUser): Result<Unit> {
+    suspend fun ensureUserProfileAndSeedIfNeeded(
+        user: FirebaseUser,
+        config: AppGlobalConfig = AppGlobalConfig(),
+    ): Result<Unit> {
         val uid = user.uid
         if (uid.isBlank()) return Result.failure(IllegalArgumentException("UID فارغ"))
         val docRef = db.collection("users").document(uid)
@@ -127,34 +137,38 @@ class RczFirebaseRepository(
             val snap = docRef.get().await()
             if (!snap.exists()) {
                 val displayName = user.displayName?.trim()?.take(120)?.ifBlank { null }
-                    ?: RczSeedData.initialProfile.fullName
+                    ?: user.email?.substringBefore("@")?.trim()?.take(120)?.ifBlank { null }
+                    ?: "طالب RCZ"
                 val email = user.email?.trim()?.take(200).orEmpty()
-                val avatar = user.photoUrl?.toString()?.take(500) ?: ""
+                val avatar = user.photoUrl?.toString()?.take(500).orEmpty()
+                val welcomeCoins = config.welcomeCoins.coerceIn(0, 100000)
+                val dailyGoal = config.defaultDailyGoal.coerceIn(1, 1000)
 
                 val statsPayload = mapOf(
-                    "totalCardsStudied" to RczSeedData.initialProfile.totalCardsStudied,
-                    "longestStreak" to RczSeedData.initialProfile.longestStreakDays,
-                    "currentStreak" to RczSeedData.initialProfile.currentStreakDays,
+                    "totalCardsStudied" to 0,
+                    "longestStreak" to 0,
+                    "currentStreak" to 0,
                     "lastStudiedDate" to FieldValue.serverTimestamp(),
-                    "accuracy" to RczSeedData.initialProfile.accuracyPercent,
-                    "battlesWon" to RczSeedData.initialProfile.competitionWins,
-                    "todayCards" to RczSeedData.initialProfile.cardsReviewedToday,
+                    "accuracy" to 0,
+                    "battlesWon" to 0,
+                    "todayCards" to 0,
                 )
 
                 val payload = mapOf(
                     "name" to displayName,
                     "email" to email,
                     "plan" to "free",
-                    "coins" to RczSeedData.initialProfile.rczCoins,
+                    "coins" to welcomeCoins,
                     "role" to "user",
+                    "suspended" to false,
                     "premiumSince" to null,
                     "stats" to statsPayload,
                     "avatarUrl" to avatar,
                     "billingCycle" to "annual",
-                    "dailyGoal" to RczSeedData.initialProfile.dailyGoal,
-                    "sellerSalesCount" to RczSeedData.initialProfile.sellerSalesCount,
-                    "sellerEarningsEgp" to RczSeedData.initialProfile.sellerEarningsEgp,
-                    "withdrawableEgp" to RczSeedData.initialProfile.withdrawableEgp,
+                    "dailyGoal" to dailyGoal,
+                    "sellerSalesCount" to 0,
+                    "sellerEarningsEgp" to 0,
+                    "withdrawableEgp" to 0,
                     "bookmarkedProductIds" to emptyList<String>(),
                     "purchasedProductIds" to emptyList<String>(),
                     "joinedCompetitionIds" to emptyList<String>(),
@@ -162,31 +176,15 @@ class RczFirebaseRepository(
                     "updatedAt" to FieldValue.serverTimestamp(),
                 )
                 docRef.set(payload).await()
-                syncPublicSellerProfile(uid, displayName, avatar, SellerBadge.VERIFIED)
-
-                // Seed starter decks & cards into top-level collections
-                RczSeedData.initialDecks.forEach { deck ->
-                    saveDeck(uid, deck, aiGenerated = false)
-                }
-                RczSeedData.initialActivities.forEach { activity ->
-                    addActivity(uid, activity)
-                }
+                syncPublicSellerProfile(uid, displayName, avatar, SellerBadge.NEW)
                 seedDefaultBadgesIfMissing(uid)
-                updateLeaderboardPoints(uid, displayName, avatar, 1420)
-                syncDailyStats(
-                    uid = uid,
-                    name = displayName,
-                    avatarUrl = avatar,
-                    todayCards = RczSeedData.initialProfile.cardsReviewedToday,
-                    currentStreak = RczSeedData.initialProfile.currentStreakDays,
-                )
-                seedDefaultFriendshipsIfMissing(uid)
             } else {
-                val existingName = snap.getString("name") ?: RczSeedData.initialProfile.fullName
+                val existingName = snap.getString("name")?.takeIf { it.isNotBlank() }
+                    ?: user.displayName?.trim()?.take(120)
+                    ?: "طالب RCZ"
                 val existingAvatar = snap.getString("avatarUrl") ?: snap.getString("photoUrl") ?: ""
-                syncPublicSellerProfile(uid, existingName, existingAvatar, SellerBadge.VERIFIED)
+                syncPublicSellerProfile(uid, existingName, existingAvatar, SellerBadge.NEW)
                 seedDefaultBadgesIfMissing(uid)
-                seedDefaultFriendshipsIfMissing(uid)
             }
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -213,13 +211,18 @@ class RczFirebaseRepository(
         uid: String,
         fullName: String,
         email: String,
+        config: AppGlobalConfig = AppGlobalConfig(),
     ): Result<Unit> {
         if (uid.isBlank()) return Result.failure(IllegalArgumentException("UID فارغ"))
         val docRef = db.collection("users").document(uid)
         return try {
             if (!docRef.get().await().exists()) {
-                val cleanName = fullName.trim().take(120).ifBlank { "طالب RCZ" }
+                val cleanName = fullName.trim().take(120)
+                    .ifBlank { email.substringBefore("@").trim().take(120) }
+                    .ifBlank { "طالب RCZ" }
                 val cleanEmail = email.trim().take(200)
+                val welcomeCoins = config.welcomeCoins.coerceIn(0, 100000)
+                val dailyGoal = config.defaultDailyGoal.coerceIn(1, 1000)
                 val statsPayload = mapOf(
                     "totalCardsStudied" to 0,
                     "longestStreak" to 0,
@@ -233,13 +236,14 @@ class RczFirebaseRepository(
                     "name" to cleanName,
                     "email" to cleanEmail,
                     "plan" to "free",
-                    "coins" to 0,
+                    "coins" to welcomeCoins,
                     "role" to "user",
+                    "suspended" to false,
                     "premiumSince" to null,
                     "stats" to statsPayload,
                     "avatarUrl" to "",
                     "billingCycle" to "annual",
-                    "dailyGoal" to 50,
+                    "dailyGoal" to dailyGoal,
                     "sellerSalesCount" to 0,
                     "sellerEarningsEgp" to 0,
                     "withdrawableEgp" to 0,
@@ -680,12 +684,12 @@ class RczFirebaseRepository(
             }.getOrNull()
             val remoteReviews = reviewsSnap?.documents?.mapNotNull { doc ->
                 val comment = doc.getString("comment") ?: return@mapNotNull null
-                val reviewerName = doc.getString("reviewerName") ?: "طالب RCZ"
-                val ratingVal = (doc.get("rating") as? Number)?.toDouble() ?: 5.0
+                val reviewerName = doc.getString("reviewerName") ?: "RCZ"
+                val ratingVal = (doc.get("rating") as? Number)?.toDouble() ?: 0.0
                 ProductReview(
                     id = doc.id,
                     reviewerName = reviewerName,
-                    reviewerAvatar = doc.getString("reviewerAvatar") ?: RczImages.AVATAR_YOUSSEF,
+                    reviewerAvatar = doc.getString("reviewerAvatar").orEmpty(),
                     rating = String.format(Locale.US, "%.1f ★", ratingVal),
                     comment = comment,
                 )
@@ -723,18 +727,18 @@ class RczFirebaseRepository(
                     .await()
             }.getOrNull()
             if (publicSnap != null && publicSnap.exists()) {
-                val badgeRaw = publicSnap.getString("badge") ?: SellerBadge.VERIFIED.name
-                val badge = SellerBadge.entries.firstOrNull { it.name == badgeRaw } ?: SellerBadge.VERIFIED
+                val badgeRaw = publicSnap.getString("badge") ?: SellerBadge.NEW.name
+                val badge = SellerBadge.entries.firstOrNull { it.name == badgeRaw } ?: SellerBadge.NEW
                 return Result.success(
                     SellerPublicProfile(
                         uid = safeSellerId,
-                        name = publicSnap.getString("name") ?: fallbackProduct?.sellerName ?: "بائع RCZ",
+                        name = publicSnap.getString("name") ?: fallbackProduct?.sellerName ?: "RCZ",
                         avatarUrl = publicSnap.getString("avatarUrl")
                             ?: fallbackProduct?.sellerAvatar
-                            ?: RczImages.AVATAR_YOUSSEF,
+                            ?: "",
                         badge = badge,
                         salesCount = fallbackProduct?.salesCount ?: 0,
-                        rating = fallbackProduct?.rating ?: 5.0,
+                        rating = fallbackProduct?.rating ?: 0.0,
                     ),
                 )
             }
@@ -744,13 +748,13 @@ class RczFirebaseRepository(
                     return Result.success(
                         SellerPublicProfile(
                             uid = safeSellerId,
-                            name = ownerSnap.getString("name") ?: fallbackProduct?.sellerName ?: "بائع RCZ",
+                            name = ownerSnap.getString("name") ?: fallbackProduct?.sellerName ?: "RCZ",
                             avatarUrl = ownerSnap.getString("avatarUrl")
                                 ?: fallbackProduct?.sellerAvatar
-                                ?: RczImages.AVATAR_YOUSSEF,
-                            badge = fallbackProduct?.sellerBadge ?: SellerBadge.VERIFIED,
+                                ?: "",
+                            badge = fallbackProduct?.sellerBadge ?: SellerBadge.NEW,
                             salesCount = (ownerSnap.getLong("sellerSalesCount") ?: 0L).toInt(),
-                            rating = fallbackProduct?.rating ?: 5.0,
+                            rating = fallbackProduct?.rating ?: 0.0,
                         ),
                     )
                 }
@@ -805,13 +809,14 @@ class RczFirebaseRepository(
             .snapshots()
             .map { querySnap ->
                 val doc = querySnap.documents.firstOrNull() ?: return@map null
+                val title = doc.getString("title")?.ifBlank { null } ?: return@map null
                 val startMillis = doc.getTimestamp("startTime")?.toDate()?.time
-                    ?: (System.currentTimeMillis() + 2 * 3_600_000L)
+                    ?: return@map null
                 UpcomingCompetition(
                     id = doc.id,
-                    title = doc.getString("title")?.ifBlank { null } ?: "تحدي الطب البشري",
+                    title = title,
                     startTimeMillis = startMillis,
-                    prizeCoins = (doc.getLong("prizeCoins") ?: 5000L).toInt(),
+                    prizeCoins = (doc.getLong("prizeCoins") ?: 0L).toInt(),
                     isPremium = doc.getBoolean("isPremium") ?: false,
                 )
             }
@@ -840,7 +845,7 @@ class RczFirebaseRepository(
                     Tournament(
                         id = doc.id,
                         title = title,
-                        prizeCoins = (doc.getLong("prizeCoins") ?: 500L).toInt(),
+                        prizeCoins = (doc.getLong("prizeCoins") ?: 0L).toInt(),
                         participants = participantsList.size,
                         timeLeft = timeLeft,
                         joined = !currentUid.isNullOrBlank() && participantsList.any { it == currentUid },
@@ -868,8 +873,8 @@ class RczFirebaseRepository(
                     val uid = doc.getString("userId").orEmpty()
                     LeaderboardEntry(
                         rank = index + 1,
-                        name = doc.getString("name") ?: "طالب",
-                        avatarUrl = doc.getString("avatarUrl") ?: RczImages.AVATAR_YOUSSEF,
+                        name = doc.getString("name").orEmpty(),
+                        avatarUrl = doc.getString("avatarUrl").orEmpty(),
                         points = (doc.getLong("todayCards") ?: 0L).toInt(),
                         isCurrentUser = !currentUserId.isNullOrBlank() && uid == currentUserId,
                     )
@@ -900,8 +905,8 @@ class RczFirebaseRepository(
                         rawList.mapNotNull { item ->
                             val map = item as? Map<*, *> ?: return@mapNotNull null
                             val id = map["id"] as? String ?: return@mapNotNull null
-                            val name = map["name"] as? String ?: "صديق"
-                            val avatarUrl = map["avatarUrl"] as? String ?: RczImages.AVATAR_SARA
+                            val name = map["name"] as? String ?: return@mapNotNull null
+                            val avatarUrl = (map["avatarUrl"] as? String).orEmpty()
                             val streakDays = (map["streakDays"] as? Number)?.toInt() ?: 0
                             FriendProfile(
                                 id = id,
@@ -940,9 +945,9 @@ class RczFirebaseRepository(
                         .map { doc ->
                             QuizBattle(
                                 id = doc.id,
-                                opponentName = doc.getString("opponentName") ?: "منافس",
-                                opponentAvatar = doc.getString("opponentAvatar") ?: RczImages.AVATAR_SARA,
-                                subject = doc.getString("subject") ?: "عام",
+                                opponentName = doc.getString("opponentName").orEmpty(),
+                                opponentAvatar = doc.getString("opponentAvatar").orEmpty(),
+                                subject = doc.getString("subject").orEmpty(),
                                 myScore = (doc.getLong("myScore") ?: 0L).toInt(),
                                 opponentScore = (doc.getLong("opponentScore") ?: 0L).toInt(),
                                 deckId = doc.getString("deckId") ?: "default",
@@ -1008,8 +1013,8 @@ class RczFirebaseRepository(
                     val uid = doc.getString("userId").orEmpty()
                     LeaderboardEntry(
                         rank = index + 1,
-                        name = doc.getString("name") ?: "طالب",
-                        avatarUrl = doc.getString("avatarUrl") ?: RczImages.AVATAR_YOUSSEF,
+                        name = doc.getString("name").orEmpty(),
+                        avatarUrl = doc.getString("avatarUrl").orEmpty(),
                         points = (doc.getLong("points") ?: 0L).toInt(),
                         isCurrentUser = !currentUserId.isNullOrBlank() && uid == currentUserId,
                     )
@@ -1438,8 +1443,8 @@ class RczFirebaseRepository(
                     "updatedAt" to FieldValue.serverTimestamp(),
                 ),
             ).await()
-            val displayName = snap.getString("name") ?: RczSeedData.initialProfile.fullName
-            val avatar = snap.getString("avatarUrl") ?: RczImages.AVATAR_YOUSSEF
+            val displayName = snap.getString("name") ?: ""
+            val avatar = snap.getString("avatarUrl") ?: ""
             syncDailyStats(uid, displayName, avatar, nextToday, nextStreak)
             Result.success(nextStreak to nextLongest)
         } catch (e: CancellationException) {
@@ -1617,6 +1622,7 @@ class RczFirebaseRepository(
         purchasedIds: List<String>,
         importedDeck: Deck,
         activity: ActivityEvent,
+        commissionPercent: Int = 13,
     ): Result<String> {
         val safeProductId = sanitizeId(product.id, "prod")
         val orderId = sanitizeId("ord-${uidSafePrefix(userId)}-$safeProductId-${System.currentTimeMillis()}", "ord")
@@ -1626,8 +1632,9 @@ class RczFirebaseRepository(
             check(uid == userId)
             val safeSellerId = sanitizeId(product.sellerId.ifBlank { "rcz_official" }, "seller")
             val gross = product.priceEgp.coerceAtLeast(0).toDouble()
-            val sellerEarnings = roundTwoDecimals(gross * 0.87)
-            val rczCommission = roundTwoDecimals(gross * 0.13)
+            val safePct = commissionPercent.coerceIn(0, 50) / 100.0
+            val sellerEarnings = roundTwoDecimals(gross * (1.0 - safePct))
+            val rczCommission = roundTwoDecimals(gross * safePct)
 
             // 1. Create pending order document in orders/{orderId}
             db.collection("orders").document(orderId)
@@ -1820,7 +1827,7 @@ class RczFirebaseRepository(
                 "status" to "pending",
                 "rejectionReason" to null,
                 "salesCount" to 0,
-                "rating" to 5.0,
+                "rating" to 0.0,
                 "reviewCount" to 0,
                 "submittedAt" to FieldValue.serverTimestamp(),
                 "publishedAt" to null,
@@ -2149,13 +2156,15 @@ class RczFirebaseRepository(
         amountEgp: Int,
         methodLabel: String,
         accountMask: String,
+        minWithdrawalEgp: Int = 50,
     ): Result<Unit> {
         val withdrawalId = sanitizeId("wd-${System.currentTimeMillis()}", "wd")
         val path = "withdrawals/$withdrawalId"
         return try {
             val uid = requireUid()
             check(uid == userId)
-            require(amountEgp in 50..1_000_000) { "الحد الأدنى للسحب 50 جنيه" }
+            val safeMin = minWithdrawalEgp.coerceAtLeast(1)
+            require(amountEgp in safeMin..1_000_000) { "الحد الأدنى للسحب $safeMin جنيه" }
 
             val userRef = db.collection("users").document(uid)
             val userSnap = userRef.get().await()
@@ -2307,33 +2316,6 @@ class RczFirebaseRepository(
         }
     }
 
-    private suspend fun seedDefaultFriendshipsIfMissing(uid: String) {
-        try {
-            val ref = db.collection("friendships").document(uid)
-            if (!ref.get().await().exists()) {
-                val friendsList = RczSeedData.initialFriends.map { f ->
-                    mapOf(
-                        "id" to f.id,
-                        "name" to f.name,
-                        "avatarUrl" to f.avatarUrl,
-                        "streakDays" to f.streakDays,
-                    )
-                }
-                ref.set(
-                    mapOf(
-                        "uid" to uid,
-                        "friends" to friendsList,
-                        "updatedAt" to FieldValue.serverTimestamp(),
-                    ),
-                ).await()
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Friendships seed skipped: ${e.message}")
-        }
-    }
-
     private suspend fun syncDailyStats(
         uid: String,
         name: String,
@@ -2396,11 +2378,11 @@ class RczFirebaseRepository(
             .firstOrNull()
 
     private fun DocumentSnapshot.toUserSnapshot(): FirestoreUserSnapshot {
-        val fullName = getString("name") ?: RczSeedData.initialProfile.fullName
-        val firstName = fullName.split(" ").firstOrNull()?.ifBlank { null }
-            ?: RczSeedData.initialProfile.firstName
+        val fullName = getString("name").orEmpty()
+        val firstName = fullName.split(" ").firstOrNull()?.ifBlank { null } ?: fullName
         val plan = getString("plan") ?: "free"
         val role = getString("role") ?: "user"
+        val suspended = getBoolean("suspended") ?: false
         val statsMap = get("stats") as? Map<*, *>
 
         val totalStudied = (statsMap?.get("totalCardsStudied") as? Number)?.toInt() ?: 0
@@ -2418,7 +2400,7 @@ class RczFirebaseRepository(
             isPremium = plan == "premium",
             billingCycle = getString("billingCycle") ?: "annual",
             cardsReviewedToday = todayCards,
-            dailyGoal = (getLong("dailyGoal") ?: 50L).toInt(),
+            dailyGoal = (getLong("dailyGoal") ?: 20L).toInt(),
             currentStreakDays = currentStreak,
             rczCoins = (getLong("coins") ?: 0L).toInt(),
             totalCardsStudied = totalStudied,
@@ -2428,6 +2410,8 @@ class RczFirebaseRepository(
             sellerSalesCount = (getLong("sellerSalesCount") ?: 0L).toInt(),
             sellerEarningsEgp = (getLong("sellerEarningsEgp") ?: 0L).toInt(),
             withdrawableEgp = (getLong("withdrawableEgp") ?: 0L).toInt(),
+            role = role,
+            suspended = suspended,
         )
         val bookmarks = (get("bookmarkedProductIds") as? List<*>)
             ?.mapNotNull { it as? String }?.toSet() ?: emptySet()
@@ -2438,6 +2422,7 @@ class RczFirebaseRepository(
         return FirestoreUserSnapshot(
             profile = profile,
             role = role,
+            suspended = suspended,
             bookmarkedProductIds = bookmarks,
             purchasedProductIds = purchased,
             joinedCompetitionIds = joined,
@@ -2491,9 +2476,9 @@ class RczFirebaseRepository(
 
     private fun DocumentSnapshot.toProductOrNull(): MarketplaceProduct? {
         val title = getString("title") ?: return null
-        val badgeRaw = getString("sellerBadge") ?: SellerBadge.VERIFIED.name
-        val badge = SellerBadge.entries.firstOrNull { it.name == badgeRaw } ?: SellerBadge.VERIFIED
-        val ratingNum = (get("rating") as? Number)?.toDouble() ?: 5.0
+        val badgeRaw = getString("sellerBadge") ?: SellerBadge.NEW.name
+        val badge = SellerBadge.entries.firstOrNull { it.name == badgeRaw } ?: SellerBadge.NEW
+        val ratingNum = (get("rating") as? Number)?.toDouble() ?: 0.0
         val priceNum = (get("price") as? Number)?.toInt() ?: 0
         val desc = getString("description") ?: ""
         val previewList = (get("previewUrls") as? List<*>)
@@ -2508,19 +2493,19 @@ class RczFirebaseRepository(
             description = desc,
             moreDescription = getString("moreDescription") ?: desc,
             priceEgp = priceNum,
-            sellerName = getString("sellerName") ?: "بائع RCZ",
-            sellerShortName = getString("sellerShortName") ?: (getString("sellerName") ?: "بائع"),
-            sellerAvatar = getString("sellerAvatar") ?: RczImages.AVATAR_YOUSSEF,
+            sellerName = getString("sellerName").orEmpty(),
+            sellerShortName = getString("sellerShortName") ?: getString("sellerName").orEmpty(),
+            sellerAvatar = getString("sellerAvatar").orEmpty(),
             sellerBadge = badge,
             rating = ratingNum,
             reviewCount = (getLong("reviewCount") ?: 0L).toInt(),
             pagesMeta = getString("pagesMeta") ?: "PDF",
             formatMeta = getString("formatMeta") ?: "PDF + Deck",
-            updatedMeta = if (getTimestamp("publishedAt") != null) "منشور الآن" else "معتمد",
-            coverUrl = getString("coverUrl") ?: RczImages.MARKET_ANATOMY,
+            updatedMeta = if (getTimestamp("publishedAt") != null) formatLastStudied(getTimestamp("publishedAt")) else "",
+            coverUrl = getString("coverUrl").orEmpty(),
             isFeatured = getBoolean("featured") ?: false,
             previewUrls = previewList,
-            sellerId = getString("sellerId") ?: "rcz_official",
+            sellerId = getString("sellerId") ?: "",
             salesCount = (getLong("salesCount") ?: 0L).toInt(),
             createdAtMillis = (getTimestamp("publishedAt") ?: getTimestamp("submittedAt"))?.toDate()?.time ?: 0L,
         )
@@ -2528,27 +2513,27 @@ class RczFirebaseRepository(
 
     private fun DocumentSnapshot.toSubmissionOrNull(): AdminSubmission? {
         val title = getString("title") ?: return null
-        val badgeRaw = getString("sellerBadge") ?: SellerBadge.VERIFIED.name
-        val badge = SellerBadge.entries.firstOrNull { it.name == badgeRaw } ?: SellerBadge.VERIFIED
+        val badgeRaw = getString("sellerBadge") ?: SellerBadge.NEW.name
+        val badge = SellerBadge.entries.firstOrNull { it.name == badgeRaw } ?: SellerBadge.NEW
         val status = when (getString("status")?.lowercase()) {
             "published" -> SubmissionStatus.APPROVED
             "rejected" -> SubmissionStatus.REJECTED
             else -> SubmissionStatus.PENDING
         }
-        val priceNum = (get("price") as? Number)?.toInt() ?: 50
+        val priceNum = (get("price") as? Number)?.toInt() ?: 0
         return AdminSubmission(
             id = id,
             title = title,
             meta = "${getString("pagesMeta") ?: "PDF"} • ${getString("formatMeta") ?: "Deck"}",
-            sellerName = getString("sellerName") ?: "طالب",
-            sellerAvatar = getString("sellerAvatar") ?: RczImages.AVATAR_YOUSSEF,
+            sellerName = getString("sellerName").orEmpty(),
+            sellerAvatar = getString("sellerAvatar").orEmpty(),
             sellerBadge = badge,
             subject = getString("subject") ?: "عام",
             submittedAgo = formatLastStudied(getTimestamp("submittedAt")),
             priceEgp = priceNum,
             plagiarismPercent = (getLong("plagiarismPercent") ?: 0L).toInt(),
             similarDetected = getBoolean("similarDetected") ?: false,
-            coverUrl = getString("coverUrl") ?: RczImages.MARKET_ANATOMY,
+            coverUrl = getString("coverUrl").orEmpty(),
             previewHeading = title,
             previewBody = getString("description") ?: "",
             status = status,
@@ -2559,8 +2544,572 @@ class RczFirebaseRepository(
         )
     }
 
+    // =====================================================================
+    // Full Admin Control Center, App Branding/Config & Starter Cards
+    // =====================================================================
+
+    fun observeAppConfig(): Flow<AppGlobalConfig> =
+        db.collection("app_config").document("global")
+            .snapshots()
+            .map { snap ->
+                if (!snap.exists()) {
+                    AppGlobalConfig()
+                } else {
+                    AppGlobalConfig(
+                        appNameAr = snap.getString("appNameAr")?.ifBlank { null } ?: "RCZ",
+                        appNameEn = snap.getString("appNameEn")?.ifBlank { null } ?: "RCZ",
+                        taglineAr = snap.getString("taglineAr")?.ifBlank { null } ?: "ذاكر بذكاء. تفوق بثقة.",
+                        taglineEn = snap.getString("taglineEn")?.ifBlank { null } ?: "Study smart. Excel with confidence.",
+                        appLogoUrl = snap.getString("appLogoUrl").orEmpty(),
+                        splashBannerUrl = snap.getString("splashBannerUrl").orEmpty(),
+                        monthlyPriceEgp = (snap.getLong("monthlyPriceEgp") ?: 29L).toInt().coerceAtLeast(0),
+                        annualPriceEgp = (snap.getLong("annualPriceEgp") ?: 19L).toInt().coerceAtLeast(0),
+                        commissionPercent = (snap.getLong("commissionPercent") ?: 13L).toInt().coerceIn(0, 50),
+                        minWithdrawalEgp = (snap.getLong("minWithdrawalEgp") ?: 50L).toInt().coerceAtLeast(1),
+                        freeMaxDecks = (snap.getLong("freeMaxDecks") ?: 5L).toInt().coerceAtLeast(1),
+                        freeMaxCards = (snap.getLong("freeMaxCards") ?: 100L).toInt().coerceAtLeast(1),
+                        welcomeCoins = (snap.getLong("welcomeCoins") ?: 0L).toInt().coerceAtLeast(0),
+                        defaultDailyGoal = (snap.getLong("defaultDailyGoal") ?: 20L).toInt().coerceAtLeast(1),
+                        marketplaceEnabled = snap.getBoolean("marketplaceEnabled") ?: true,
+                        aiGeneratorEnabled = snap.getBoolean("aiGeneratorEnabled") ?: true,
+                        competitionsEnabled = snap.getBoolean("competitionsEnabled") ?: true,
+                        withdrawalsEnabled = snap.getBoolean("withdrawalsEnabled") ?: true,
+                        registrationEnabled = snap.getBoolean("registrationEnabled") ?: true,
+                        maintenanceMode = snap.getBoolean("maintenanceMode") ?: false,
+                        maintenanceMessageAr = snap.getString("maintenanceMessageAr")?.ifBlank { null }
+                            ?: "التطبيق تحت الصيانة حالياً، سنعود قريباً.",
+                        maintenanceMessageEn = snap.getString("maintenanceMessageEn")?.ifBlank { null }
+                            ?: "App is currently under maintenance. We will be back soon.",
+                        announcementAr = snap.getString("announcementAr").orEmpty(),
+                        announcementEn = snap.getString("announcementEn").orEmpty(),
+                    )
+                }
+            }
+            .catch { error ->
+                val firestoreError = unwrapFirestoreError(error)
+                if (firestoreError == null && error is CancellationException) throw error
+                Log.w(TAG, "AppConfig listener fallback: ${error.message}")
+                emit(AppGlobalConfig())
+            }
+
+    suspend fun saveAppConfig(config: AppGlobalConfig): Result<Unit> {
+        val docPath = "app_config/global"
+        return try {
+            val adminUid = requireUid()
+            val payload = mapOf(
+                "appNameAr" to config.appNameAr.trim().take(80).ifBlank { "RCZ" },
+                "appNameEn" to config.appNameEn.trim().take(80).ifBlank { "RCZ" },
+                "taglineAr" to config.taglineAr.trim().take(200),
+                "taglineEn" to config.taglineEn.trim().take(200),
+                "appLogoUrl" to config.appLogoUrl.trim().take(800),
+                "splashBannerUrl" to config.splashBannerUrl.trim().take(800),
+                "monthlyPriceEgp" to config.monthlyPriceEgp.coerceIn(0, 100000),
+                "annualPriceEgp" to config.annualPriceEgp.coerceIn(0, 100000),
+                "commissionPercent" to config.commissionPercent.coerceIn(0, 50),
+                "minWithdrawalEgp" to config.minWithdrawalEgp.coerceIn(1, 100000),
+                "freeMaxDecks" to config.freeMaxDecks.coerceIn(1, 1000),
+                "freeMaxCards" to config.freeMaxCards.coerceIn(1, 100000),
+                "welcomeCoins" to config.welcomeCoins.coerceIn(0, 100000),
+                "defaultDailyGoal" to config.defaultDailyGoal.coerceIn(1, 1000),
+                "marketplaceEnabled" to config.marketplaceEnabled,
+                "aiGeneratorEnabled" to config.aiGeneratorEnabled,
+                "competitionsEnabled" to config.competitionsEnabled,
+                "withdrawalsEnabled" to config.withdrawalsEnabled,
+                "registrationEnabled" to config.registrationEnabled,
+                "maintenanceMode" to config.maintenanceMode,
+                "maintenanceMessageAr" to config.maintenanceMessageAr.trim().take(300),
+                "maintenanceMessageEn" to config.maintenanceMessageEn.trim().take(300),
+                "announcementAr" to config.announcementAr.trim().take(300),
+                "announcementEn" to config.announcementEn.trim().take(300),
+                "updatedAt" to FieldValue.serverTimestamp(),
+                "updatedBy" to adminUid,
+            )
+            db.collection("app_config").document("global").set(payload, SetOptions.merge()).await()
+            logAdminAction(adminUid, "update_app_config", "global", "Updated global app settings")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun uploadAppBrandAsset(
+        uri: Uri,
+        folder: String,
+        onProgress: (Float) -> Unit = {},
+    ): Result<String> {
+        return try {
+            requireUid()
+            val safeFolder = sanitizeId(folder, "branding")
+            val ref = Firebase.storage.reference
+                .child("app_branding")
+                .child(safeFolder)
+                .child("${System.currentTimeMillis()}.jpg")
+            onProgress(0.1f)
+            val task = ref.putFile(uri)
+            task.addOnProgressListener { snap ->
+                val total = snap.totalByteCount
+                if (total > 0L) {
+                    onProgress((snap.bytesTransferred.toFloat() / total.toFloat()).coerceIn(0.1f, 0.98f))
+                }
+            }
+            task.await()
+            val url = ref.downloadUrl.await().toString().take(800)
+            onProgress(1f)
+            Result.success(url)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Brand asset upload failed: ${e.message}", e)
+            Result.failure(e)
+        }
+    }
+
+    fun observeStarterCards(): Flow<List<StarterCard>> = flow {
+        if (auth.currentUser == null) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "starter_cards"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snap ->
+                    snap.documents.mapNotNull { doc ->
+                        val title = doc.getString("title") ?: return@mapNotNull null
+                        val question = doc.getString("question") ?: return@mapNotNull null
+                        StarterCard(
+                            id = doc.id,
+                            title = title,
+                            subject = doc.getString("subject") ?: "عام",
+                            question = question,
+                            answer = doc.getString("answer").orEmpty(),
+                            imageUrl = doc.getString("imageUrl").orEmpty(),
+                            deckTitleAr = doc.getString("deckTitleAr").orEmpty(),
+                            deckTitleEn = doc.getString("deckTitleEn").orEmpty(),
+                            active = doc.getBoolean("active") ?: true,
+                            createdAtMillis = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
+                        )
+                    }.sortedByDescending { it.createdAtMillis }
+                }
+                .catch { error ->
+                    val firestoreError = unwrapFirestoreError(error)
+                    if (firestoreError == null && error is CancellationException) throw error
+                    Log.w(TAG, "Starter cards listener error: ${error.message}")
+                    emit(emptyList())
+                },
+        )
+    }
+
+    suspend fun saveStarterCard(card: StarterCard): Result<Unit> {
+        val safeId = sanitizeId(card.id.ifBlank { "sc-${System.currentTimeMillis()}" }, "sc")
+        val docPath = "starter_cards/$safeId"
+        return try {
+            val adminUid = requireUid()
+            val createdTs = if (card.createdAtMillis > 0L) {
+                Timestamp(Date(card.createdAtMillis))
+            } else {
+                FieldValue.serverTimestamp()
+            }
+            val payload = mapOf(
+                "title" to card.title.trim().take(160).ifBlank { "كارت دراسي" },
+                "subject" to card.subject.trim().take(80).ifBlank { "عام" },
+                "question" to card.question.trim().take(2000).ifBlank { "سؤال" },
+                "answer" to card.answer.trim().take(4000).ifBlank { "إجابة" },
+                "imageUrl" to card.imageUrl.trim().take(800),
+                "deckTitleAr" to card.deckTitleAr.trim().take(160),
+                "deckTitleEn" to card.deckTitleEn.trim().take(160),
+                "active" to card.active,
+                "createdAt" to createdTs,
+            )
+            db.collection("starter_cards").document(safeId).set(payload).await()
+            logAdminAction(adminUid, "save_starter_card", safeId, card.title.take(100))
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteStarterCard(cardId: String): Result<Unit> {
+        val safeId = sanitizeId(cardId, "sc")
+        val docPath = "starter_cards/$safeId"
+        return try {
+            val adminUid = requireUid()
+            db.collection("starter_cards").document(safeId).delete().await()
+            logAdminAction(adminUid, "delete_starter_card", safeId, "Deleted starter card")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeAllUsers(): Flow<List<AdminUserSummary>> = flow {
+        val path = "users"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snap ->
+                    snap.documents.map { doc ->
+                        val statsMap = doc.get("stats") as? Map<*, *>
+                        AdminUserSummary(
+                            uid = doc.id,
+                            name = doc.getString("name").orEmpty(),
+                            email = doc.getString("email").orEmpty(),
+                            avatarUrl = doc.getString("avatarUrl") ?: doc.getString("photoUrl") ?: "",
+                            plan = doc.getString("plan") ?: "free",
+                            role = doc.getString("role") ?: "user",
+                            coins = (doc.getLong("coins") ?: 0L).toInt(),
+                            withdrawableEgp = (doc.getLong("withdrawableEgp") ?: 0L).toInt(),
+                            sellerSalesCount = (doc.getLong("sellerSalesCount") ?: 0L).toInt(),
+                            totalCardsStudied = (statsMap?.get("totalCardsStudied") as? Number)?.toInt() ?: 0,
+                            suspended = doc.getBoolean("suspended") ?: false,
+                            createdAtMillis = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
+                        )
+                    }.sortedByDescending { it.createdAtMillis }
+                }
+                .catch { error ->
+                    val firestoreError = unwrapFirestoreError(error)
+                    if (firestoreError == null && error is CancellationException) throw error
+                    handleFirestoreError(firestoreError ?: error, OperationType.LIST, path)
+                    throw error
+                },
+        )
+    }
+
+    suspend fun adminUpdateUser(targetUid: String, updates: Map<String, Any?>): Result<Unit> {
+        val safeUid = sanitizeId(targetUid, "user")
+        val docPath = "users/$safeUid"
+        return try {
+            val adminUid = requireUid()
+            val payload = updates.toMutableMap().apply {
+                put("updatedAt", FieldValue.serverTimestamp())
+            }
+            db.collection("users").document(safeUid).update(payload).await()
+            logAdminAction(adminUid, "admin_update_user", safeUid, updates.keys.joinToString(","))
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeAllOrders(): Flow<List<AdminOrderSummary>> = flow {
+        val path = "orders"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snap ->
+                    snap.documents.mapNotNull { doc ->
+                        val amount = (doc.get("amount") as? Number)?.toDouble() ?: return@mapNotNull null
+                        val ts = (doc.getTimestamp("createdAt") ?: doc.getTimestamp("timestamp"))?.toDate()?.time ?: 0L
+                        AdminOrderSummary(
+                            id = doc.id,
+                            buyerId = doc.getString("buyerId").orEmpty(),
+                            sellerId = doc.getString("sellerId").orEmpty(),
+                            productId = doc.getString("productId").orEmpty(),
+                            amountEgp = amount,
+                            sellerEarningsEgp = (doc.get("sellerEarnings") as? Number)?.toDouble() ?: 0.0,
+                            rczCommissionEgp = (doc.get("rczCommission") as? Number)?.toDouble() ?: 0.0,
+                            status = doc.getString("status") ?: "pending",
+                            createdAtMillis = ts,
+                        )
+                    }.sortedByDescending { it.createdAtMillis }
+                }
+                .catch { error ->
+                    val firestoreError = unwrapFirestoreError(error)
+                    if (firestoreError == null && error is CancellationException) throw error
+                    handleFirestoreError(firestoreError ?: error, OperationType.LIST, path)
+                    throw error
+                },
+        )
+    }
+
+    fun observeAllWithdrawals(): Flow<List<AdminWithdrawalItem>> = flow {
+        val path = "withdrawals"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snap ->
+                    snap.documents.mapNotNull { doc ->
+                        val amount = (doc.get("amountEgp") as? Number)?.toInt() ?: return@mapNotNull null
+                        AdminWithdrawalItem(
+                            id = doc.id,
+                            sellerId = doc.getString("sellerId").orEmpty(),
+                            amountEgp = amount,
+                            methodLabel = doc.getString("methodLabel").orEmpty(),
+                            accountMask = doc.getString("accountMask").orEmpty(),
+                            status = doc.getString("status") ?: "pending",
+                            createdAtMillis = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
+                        )
+                    }.sortedByDescending { it.createdAtMillis }
+                }
+                .catch { error ->
+                    val firestoreError = unwrapFirestoreError(error)
+                    if (firestoreError == null && error is CancellationException) throw error
+                    handleFirestoreError(firestoreError ?: error, OperationType.LIST, path)
+                    throw error
+                },
+        )
+    }
+
+    suspend fun adminModerateWithdrawal(
+        withdrawalId: String,
+        sellerId: String,
+        amountEgp: Int,
+        newStatus: String,
+    ): Result<Unit> {
+        val safeId = sanitizeId(withdrawalId, "wd")
+        val docPath = "withdrawals/$safeId"
+        return try {
+            val adminUid = requireUid()
+            val ref = db.collection("withdrawals").document(safeId)
+            val snap = ref.get().await()
+            val prevStatus = snap.getString("status") ?: "pending"
+            val targetStatus = when (newStatus) {
+                "completed", "rejected" -> newStatus
+                else -> "pending"
+            }
+            ref.update("status", targetStatus).await()
+            if (targetStatus == "rejected" && prevStatus == "pending" && sellerId.isNotBlank() && amountEgp > 0) {
+                val safeSellerId = sanitizeId(sellerId, "seller")
+                db.collection("users").document(safeSellerId)
+                    .update(
+                        mapOf(
+                            "withdrawableEgp" to FieldValue.increment(amountEgp.toLong()),
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        ),
+                    )
+                    .await()
+            }
+            logAdminAction(adminUid, "moderate_withdrawal", safeId, "$prevStatus -> $targetStatus ($amountEgp EGP)")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeAllBugReports(): Flow<List<AdminBugReportItem>> = flow {
+        val path = "bug_reports"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snap ->
+                    snap.documents.mapNotNull { doc ->
+                        val title = doc.getString("title") ?: return@mapNotNull null
+                        AdminBugReportItem(
+                            id = doc.id,
+                            reporterId = doc.getString("reporterId").orEmpty(),
+                            category = doc.getString("category").orEmpty(),
+                            title = title,
+                            description = doc.getString("description").orEmpty(),
+                            deviceInfo = doc.getString("deviceInfo").orEmpty(),
+                            status = doc.getString("status") ?: "open",
+                            createdAtMillis = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
+                        )
+                    }.sortedByDescending { it.createdAtMillis }
+                }
+                .catch { error ->
+                    val firestoreError = unwrapFirestoreError(error)
+                    if (firestoreError == null && error is CancellationException) throw error
+                    handleFirestoreError(firestoreError ?: error, OperationType.LIST, path)
+                    throw error
+                },
+        )
+    }
+
+    suspend fun adminResolveBugReport(reportId: String, status: String): Result<Unit> {
+        val safeId = sanitizeId(reportId, "bug")
+        val docPath = "bug_reports/$safeId"
+        return try {
+            val adminUid = requireUid()
+            val safeStatus = if (status == "open") "open" else "resolved"
+            db.collection("bug_reports").document(safeId).update("status", safeStatus).await()
+            logAdminAction(adminUid, "resolve_bug_report", safeId, safeStatus)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeAdminReports(): Flow<List<AdminReportItem>> = flow {
+        val path = "admin_reports"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snap ->
+                    snap.documents.map { doc ->
+                        AdminReportItem(
+                            id = doc.id,
+                            title = doc.getString("title") ?: doc.getString("reason") ?: doc.id,
+                            details = doc.getString("details") ?: doc.getString("description") ?: "",
+                            status = doc.getString("status") ?: "open",
+                            createdAtMillis = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
+                        )
+                    }.sortedByDescending { it.createdAtMillis }
+                }
+                .catch { error ->
+                    val firestoreError = unwrapFirestoreError(error)
+                    if (firestoreError == null && error is CancellationException) throw error
+                    handleFirestoreError(firestoreError ?: error, OperationType.LIST, path)
+                    throw error
+                },
+        )
+    }
+
+    suspend fun adminResolveReport(reportId: String, status: String): Result<Unit> {
+        val safeId = sanitizeId(reportId, "rep")
+        val docPath = "admin_reports/$safeId"
+        return try {
+            val adminUid = requireUid()
+            db.collection("admin_reports").document(safeId)
+                .set(mapOf("status" to status, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+                .await()
+            logAdminAction(adminUid, "resolve_admin_report", safeId, status)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminCreateCompetition(
+        title: String,
+        type: String,
+        prizeCoins: Int,
+        isPremium: Boolean,
+        durationHours: Int,
+    ): Result<Unit> {
+        val id = sanitizeId("comp-${System.currentTimeMillis()}", "comp")
+        val nowMillis = System.currentTimeMillis()
+        val start = Timestamp(Date(nowMillis + 60_000L))
+        val end = Timestamp(Date(nowMillis + durationHours.coerceIn(1, 720) * 3_600_000L))
+        val cleanTitle = title.trim().take(160).ifBlank { "مسابقة RCZ" }
+        val safePrize = prizeCoins.coerceIn(0, 1_000_000)
+        return try {
+            val adminUid = requireUid()
+            if (type == "tournament") {
+                db.collection("tournaments").document(id).set(
+                    mapOf(
+                        "title" to cleanTitle,
+                        "status" to "active",
+                        "startTime" to Timestamp(Date(nowMillis)),
+                        "endTime" to end,
+                        "prizeCoins" to safePrize,
+                        "participants" to emptyList<String>(),
+                        "isPremium" to isPremium,
+                    ),
+                ).await()
+            } else {
+                db.collection("competitions").document(id).set(
+                    mapOf(
+                        "title" to cleanTitle,
+                        "type" to if (type == "battle") "battle" else "daily",
+                        "status" to "upcoming",
+                        "startTime" to start,
+                        "endTime" to end,
+                        "prizeCoins" to safePrize,
+                        "participants" to emptyList<String>(),
+                        "isPremium" to isPremium,
+                    ),
+                ).await()
+            }
+            logAdminAction(adminUid, "create_competition", id, cleanTitle)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, "competitions/$id")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminDeleteTournament(tournamentId: String): Result<Unit> {
+        val safeId = sanitizeId(tournamentId, "comp")
+        return try {
+            val adminUid = requireUid()
+            db.collection("tournaments").document(safeId).delete().await()
+            logAdminAction(adminUid, "delete_tournament", safeId, "Deleted tournament")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, "tournaments/$safeId")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminUpdateMarketplaceProduct(
+        productId: String,
+        title: String,
+        subject: String,
+        description: String,
+        priceEgp: Int,
+        featured: Boolean,
+        status: String,
+    ): Result<Unit> {
+        val safeId = sanitizeId(productId, "prod")
+        val docPath = "marketplace/$safeId"
+        return try {
+            val adminUid = requireUid()
+            db.collection("marketplace").document(safeId)
+                .update(
+                    mapOf(
+                        "title" to title.trim().take(160).ifBlank { "محتوى دراسي" },
+                        "subject" to subject.trim().take(80).ifBlank { "عام" },
+                        "description" to description.trim().take(2000),
+                        "price" to priceEgp.coerceIn(0, 100000).toDouble(),
+                        "featured" to featured,
+                        "status" to status,
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    ),
+                )
+                .await()
+            logAdminAction(adminUid, "admin_edit_product", safeId, "$title ($priceEgp EGP)")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun adminDeleteMarketplaceProduct(productId: String): Result<Unit> {
+        val safeId = sanitizeId(productId, "prod")
+        val docPath = "marketplace/$safeId"
+        return try {
+            val adminUid = requireUid()
+            db.collection("marketplace").document(safeId).delete().await()
+            logAdminAction(adminUid, "admin_delete_product", safeId, "Deleted product")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docPath)
+            Result.failure(e)
+        }
+    }
+
     private fun formatLastStudied(ts: Timestamp?): String {
-        if (ts == null) return "الآن"
+        if (ts == null) return ""
         val date = ts.toDate()
         val diffMins = ((System.currentTimeMillis() - date.time) / 60_000L).coerceAtLeast(0L)
         return when {
@@ -2572,7 +3121,7 @@ class RczFirebaseRepository(
     }
 
     private fun formatRemainingTime(endMillis: Long?, nowMillis: Long): String {
-        if (endMillis == null) return "04:00:00"
+        if (endMillis == null) return "00:00:00"
         val remainingSec = ((endMillis - nowMillis) / 1000L).coerceAtLeast(0L)
         val hours = remainingSec / 3600L
         val mins = (remainingSec % 3600L) / 60L

@@ -1,13 +1,7 @@
 package com.example.ui.screens.auth
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -62,13 +56,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
+import com.example.ui.components.LanguageToggleChip
 import com.example.ui.components.ThemeToggleButton
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.BodyFontFamily
 import com.example.ui.theme.BrandBlue
 import com.example.ui.theme.CoinGold
@@ -83,47 +77,49 @@ import kotlinx.coroutines.launch
 private data class OnboardingSlide(
     val primaryIcon: ImageVector,
     val secondaryIcon: ImageVector,
-    @StringRes val titleRes: Int,
-    @StringRes val subtitleRes: Int,
+    val title: String,
+    val subtitle: String,
     val accentColor: Color,
     val secondaryColor: Color,
-)
-
-private val onboardingSlides = listOf(
-    OnboardingSlide(
-        primaryIcon = Icons.Rounded.Psychology,
-        secondaryIcon = Icons.Rounded.Style,
-        titleRes = R.string.onboarding_slide1_title,
-        subtitleRes = R.string.onboarding_slide1_subtitle,
-        accentColor = BrandBlue,
-        secondaryColor = PremiumViolet,
-    ),
-    OnboardingSlide(
-        primaryIcon = Icons.Rounded.EmojiEvents,
-        secondaryIcon = Icons.Rounded.Groups,
-        titleRes = R.string.onboarding_slide2_title,
-        subtitleRes = R.string.onboarding_slide2_subtitle,
-        accentColor = StreakOrange,
-        secondaryColor = CoinGold,
-    ),
-    OnboardingSlide(
-        primaryIcon = Icons.Rounded.Storefront,
-        secondaryIcon = Icons.Rounded.MenuBook,
-        titleRes = R.string.onboarding_slide3_title,
-        subtitleRes = R.string.onboarding_slide3_subtitle,
-        accentColor = SuccessGreen,
-        secondaryColor = Color(0xFF4E8EF7),
-    ),
 )
 
 @Composable
 fun OnboardingScreen(
     isDark: Boolean,
+    languageCode: String = "ar",
     onToggleTheme: () -> Unit,
+    onToggleLanguage: () -> Unit = {},
     onFinish: () -> Unit,
 ) {
     val colors = LocalRczColors.current
-    val pagerState = rememberPagerState(pageCount = { onboardingSlides.size })
+    val strings = LocalAppStrings.current
+    val slides = listOf(
+        OnboardingSlide(
+            primaryIcon = Icons.Rounded.Psychology,
+            secondaryIcon = Icons.Rounded.Style,
+            title = strings.onboardingSlide1Title,
+            subtitle = strings.onboardingSlide1Subtitle,
+            accentColor = BrandBlue,
+            secondaryColor = PremiumViolet,
+        ),
+        OnboardingSlide(
+            primaryIcon = Icons.Rounded.EmojiEvents,
+            secondaryIcon = Icons.Rounded.Groups,
+            title = strings.onboardingSlide2Title,
+            subtitle = strings.onboardingSlide2Subtitle,
+            accentColor = StreakOrange,
+            secondaryColor = CoinGold,
+        ),
+        OnboardingSlide(
+            primaryIcon = Icons.Rounded.Storefront,
+            secondaryIcon = Icons.Rounded.MenuBook,
+            title = strings.onboardingSlide3Title,
+            subtitle = strings.onboardingSlide3Subtitle,
+            accentColor = SuccessGreen,
+            secondaryColor = BrandBlue,
+        ),
+    )
+    val pagerState = rememberPagerState(pageCount = { slides.size })
     val scope = rememberCoroutineScope()
 
     Column(
@@ -135,13 +131,19 @@ fun OnboardingScreen(
             .testTag("onboarding_screen"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Top Bar: Theme Toggle & Skip
+        // Top Bar: Theme Toggle, Language Toggle & Skip
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
+                LanguageToggleChip(languageCode = languageCode, onToggle = onToggleLanguage)
+            }
 
             TextButton(
                 onClick = onFinish,
@@ -150,7 +152,7 @@ fun OnboardingScreen(
                     .testTag("onboarding_skip_button"),
             ) {
                 Text(
-                    text = stringResource(R.string.onboarding_skip),
+                    text = strings.onboardingSkip,
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceMuted,
                 )
@@ -165,14 +167,13 @@ fun OnboardingScreen(
                 .weight(1f)
                 .testTag("onboarding_pager"),
         ) { page ->
-            val slide = onboardingSlides[page]
+            val slide = slides[page]
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Top 55%: Illustration area
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -182,7 +183,6 @@ fun OnboardingScreen(
                     OnboardingIllustrationCard(slide = slide)
                 }
 
-                // Bottom 45%: Title + Subtitle
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -192,7 +192,7 @@ fun OnboardingScreen(
                     verticalArrangement = Arrangement.Top,
                 ) {
                     Text(
-                        text = stringResource(slide.titleRes),
+                        text = slide.title,
                         fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 24.sp,
@@ -205,7 +205,7 @@ fun OnboardingScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = stringResource(slide.subtitleRes),
+                        text = slide.subtitle,
                         fontFamily = BodyFontFamily,
                         fontWeight = FontWeight.Light,
                         fontSize = 14.sp,
@@ -220,7 +220,6 @@ fun OnboardingScreen(
             }
         }
 
-        // Bottom navigation: 3 dots + CTA button
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -233,7 +232,7 @@ fun OnboardingScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                repeat(onboardingSlides.size) { index ->
+                repeat(slides.size) { index ->
                     val selected = pagerState.currentPage == index
                     val width by animateDpAsState(if (selected) 24.dp else 8.dp, label = "dotWidth")
                     val inactiveDotColor = if (colors.isDark) DarkBorder else colors.border
@@ -255,7 +254,7 @@ fun OnboardingScreen(
                 }
             }
 
-            val isLast = pagerState.currentPage == onboardingSlides.lastIndex
+            val isLast = pagerState.currentPage == slides.lastIndex
             Button(
                 onClick = {
                     if (!isLast) {
@@ -275,7 +274,7 @@ fun OnboardingScreen(
                     .testTag("onboarding_next_button"),
             ) {
                 Text(
-                    text = stringResource(if (isLast) R.string.onboarding_start else R.string.onboarding_next),
+                    text = if (isLast) strings.onboardingStart else strings.onboardingNext,
                     fontFamily = BodyFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
@@ -290,18 +289,6 @@ private fun OnboardingIllustrationCard(
     slide: OnboardingSlide,
 ) {
     val colors = LocalRczColors.current
-    val infiniteTransition = rememberInfiniteTransition(label = "onboardingFloat")
-    val floatY by infiniteTransition.animateFloat(
-        initialValue = -6f,
-        targetValue = 6f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "floatY",
-    )
-
-    val titleText = stringResource(slide.titleRes)
 
     Box(
         modifier = Modifier
@@ -334,7 +321,6 @@ private fun OnboardingIllustrationCard(
             },
         contentAlignment = Alignment.Center,
     ) {
-        // Soft rotated back flashcard layer for depth
         Surface(
             color = colors.surface.copy(alpha = 0.65f),
             shape = RoundedCornerShape(22.dp),
@@ -345,35 +331,30 @@ private fun OnboardingIllustrationCard(
                 .graphicsLayer { rotationZ = -9f },
         ) {}
 
-        // Main center icon container
         Surface(
             color = colors.surface,
             shape = RoundedCornerShape(24.dp),
             border = BorderStroke(1.5.dp, slide.accentColor.copy(alpha = 0.45f)),
-            tonalElevation = 4.dp,
-            modifier = Modifier
-                .size(164.dp)
-                .graphicsLayer { translationY = floatY },
+            tonalElevation = 2.dp,
+            modifier = Modifier.size(164.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = slide.primaryIcon,
-                    contentDescription = titleText,
+                    contentDescription = slide.title,
                     tint = slide.accentColor,
                     modifier = Modifier.size(84.dp),
                 )
             }
         }
 
-        // Overlapping secondary badge icon
         Surface(
             color = slide.secondaryColor,
             shape = CircleShape,
-            tonalElevation = 6.dp,
+            tonalElevation = 2.dp,
             modifier = Modifier
                 .size(56.dp)
-                .offset(x = 64.dp, y = 56.dp)
-                .graphicsLayer { translationY = -floatY * 0.8f },
+                .offset(x = 64.dp, y = 56.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -385,14 +366,12 @@ private fun OnboardingIllustrationCard(
             }
         }
 
-        // Subtle sparkle accent badge
         Surface(
             color = slide.accentColor.copy(alpha = 0.16f),
             shape = CircleShape,
             modifier = Modifier
                 .size(40.dp)
-                .offset(x = (-68).dp, y = (-58).dp)
-                .graphicsLayer { translationY = floatY * 0.6f },
+                .offset(x = (-68).dp, y = (-58).dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(

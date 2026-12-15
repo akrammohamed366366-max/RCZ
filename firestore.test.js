@@ -909,5 +909,85 @@ test("settings support & seller payouts: paymentMethods, withdrawals, and bug_re
   await assertSucceeds(adminDb.collection("bug_reports").doc("rep_1").update({ status: "resolved" }));
 });
 
+test("app_config & starter_cards: admin-only writes, dynamic commission split, and admin user suspension", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const now = new Date(Date.now() - 1000);
+
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).set(validUserDoc("free", "user")));
+
+  // Regular user cannot write app_config or starter_cards
+  await assertFails(aliceDb.collection("app_config").doc("global").set({ commissionPercent: 5 }));
+  await assertFails(
+    aliceDb.collection("starter_cards").doc("sc_1").set({
+      title: "Fake Card",
+      subject: "Biology",
+      question: "Q?",
+      answer: "A",
+      createdAt: now,
+    })
+  );
+
+  // Admin writes app_config/global with custom 15% commission and starter card
+  await assertSucceeds(
+    adminDb.collection("app_config").doc("global").set({
+      appNameAr: "RCZ التعليمي",
+      appNameEn: "RCZ Study",
+      monthlyPriceEgp: 39,
+      annualPriceEgp: 25,
+      commissionPercent: 15,
+      minWithdrawalEgp: 75,
+      maintenanceMode: false,
+      updatedAt: now,
+    })
+  );
+  await assertSucceeds(unauthDb.collection("app_config").doc("global").get());
+
+  await assertSucceeds(
+    adminDb.collection("starter_cards").doc("sc_1").set({
+      title: "Cell Biology",
+      subject: "Biology",
+      question: "What is the powerhouse of the cell?",
+      answer: "Mitochondria",
+      active: true,
+      createdAt: now,
+    })
+  );
+  await assertSucceeds(aliceDb.collection("starter_cards").get());
+  await assertFails(unauthDb.collection("starter_cards").get());
+
+  // Order must now follow active 15% commission (85 / 15)
+  await assertFails(
+    aliceDb.collection("orders").doc("ord_old_split").set(validOrderDoc(ALICE_UID, BOB_UID, "prod_1", 100))
+  );
+  await assertSucceeds(
+    aliceDb.collection("orders").doc("ord_dynamic_split").set({
+      buyerId: ALICE_UID,
+      sellerId: BOB_UID,
+      productId: "prod_1",
+      amount: 100,
+      sellerEarnings: 85,
+      rczCommission: 15,
+      status: "completed",
+      createdAt: now,
+      completedAt: now,
+    })
+  );
+
+  // User cannot self-suspend or change role, while admin can suspend and grant premium
+  await assertFails(aliceDb.collection("users").doc(ALICE_UID).update({ suspended: true }));
+  await assertSucceeds(
+    adminDb.collection("users").doc(ALICE_UID).update({
+      plan: "premium",
+      suspended: true,
+      coins: 500,
+    })
+  );
+});
+
 
 

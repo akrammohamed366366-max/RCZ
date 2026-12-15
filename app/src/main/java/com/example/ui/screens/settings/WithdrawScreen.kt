@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.model.PayoutMethod
 import com.example.ui.components.RczBackButton
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.state.RczUiState
 import com.example.ui.theme.LocalRczColors
 
@@ -65,9 +67,12 @@ fun WithdrawScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val availableBalance = state.profile.withdrawableEgp
-    var amountInput by remember(availableBalance) {
-        mutableStateOf(if (availableBalance >= 50) availableBalance.toString() else "")
+    val minWithdraw = state.appConfig.minWithdrawalEgp.coerceAtLeast(1)
+
+    var amountInput by remember(availableBalance, minWithdraw) {
+        mutableStateOf(if (availableBalance >= minWithdraw) availableBalance.toString() else "")
     }
     var selectedMethodId by remember(state.paymentMethods) {
         mutableStateOf(
@@ -78,7 +83,7 @@ fun WithdrawScreen(
 
     val selectedMethod = state.paymentMethods.find { it.id == selectedMethodId } ?: state.paymentMethods.firstOrNull()
     val parsedAmount = amountInput.trim().toIntOrNull() ?: 0
-    val amountValid = parsedAmount >= 50 && parsedAmount <= availableBalance
+    val amountValid = parsedAmount >= minWithdraw && parsedAmount <= availableBalance
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -88,7 +93,7 @@ fun WithdrawScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "سحب الأرباح",
+                        text = strings.withdrawTitle,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -96,7 +101,7 @@ fun WithdrawScreen(
                 navigationIcon = {
                     RczBackButton(
                         onClick = onBack,
-                        contentDescription = "رجوع",
+                        contentDescription = strings.back,
                         modifier = Modifier.testTag("withdraw_back_button"),
                     )
                 },
@@ -118,6 +123,24 @@ fun WithdrawScreen(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                if (!state.appConfig.withdrawalsEnabled) {
+                    item {
+                        Surface(
+                            color = colors.dangerRed.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, colors.dangerRed.copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = strings.withdrawalsDisabledMsg,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = colors.dangerRed,
+                                modifier = Modifier.padding(14.dp),
+                            )
+                        }
+                    }
+                }
+
                 item {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = colors.surfaceSubtle),
@@ -139,18 +162,18 @@ fun WithdrawScreen(
                                     tint = colors.successGreen,
                                 )
                                 Text(
-                                    text = "الرصيد القابل للسحب",
+                                    text = strings.availableToWithdraw,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = colors.onSurfaceMuted,
                                 )
                             }
                             Text(
-                                text = "$availableBalance جنيه",
+                                text = "$availableBalance ${strings.currencyEgp}",
                                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                                 color = colors.successGreen,
                             )
                             Text(
-                                text = "إجمالي الأرباح المكتسبة: ${state.profile.sellerEarningsEgp} جنيه • الحد الأدنى للسحب 50 جنيه",
+                                text = "${strings.totalEarningsStat}: ${state.profile.sellerEarningsEgp} ${strings.currencyEgp} • ${strings.minWithdrawHintPrefix} $minWithdraw ${strings.currencyEgp}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.onSurfaceMuted,
                             )
@@ -164,15 +187,15 @@ fun WithdrawScreen(
                         onValueChange = { raw ->
                             amountInput = raw.filter { it.isDigit() }.take(6)
                         },
-                        label = { Text("المبلغ المطلوب سحبه (جنيه)") },
+                        label = { Text(strings.amountToWithdraw) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         isError = amountInput.isNotBlank() && !amountValid,
                         supportingText = {
-                            if (amountInput.isNotBlank() && parsedAmount < 50) {
-                                Text("الحد الأدنى للسحب 50 جنيه")
+                            if (amountInput.isNotBlank() && parsedAmount < minWithdraw) {
+                                Text("${strings.minWithdrawHintPrefix} $minWithdraw ${strings.currencyEgp}")
                             } else if (parsedAmount > availableBalance) {
-                                Text("المبلغ أكبر من الرصيد المتاح ($availableBalance جنيه)")
+                                Text("${strings.insufficientBalanceError} ($availableBalance ${strings.currencyEgp})")
                             }
                         },
                         shape = RoundedCornerShape(14.dp),
@@ -184,7 +207,7 @@ fun WithdrawScreen(
 
                 item {
                     Text(
-                        text = "طريقة الاستلام",
+                        text = strings.selectPayoutMethod,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -203,7 +226,7 @@ fun WithdrawScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Text(
-                                    text = "أضف طريقة دفع أولاً لاستلام أرباحك.",
+                                    text = strings.noPaymentMethods,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colors.onSurfaceMuted,
                                 )
@@ -211,7 +234,7 @@ fun WithdrawScreen(
                                     onClick = onManagePaymentMethods,
                                     modifier = Modifier.testTag("withdraw_add_method_button"),
                                 ) {
-                                    Text("إضافة طريقة دفع")
+                                    Text(strings.addPaymentMethod)
                                 }
                             }
                         }
@@ -265,7 +288,7 @@ fun WithdrawScreen(
                                 if (ok) amountInput = ""
                             }
                         },
-                        enabled = !state.isSubmittingSupport && amountValid && selectedMethod != null,
+                        enabled = state.appConfig.withdrawalsEnabled && !state.isSubmittingSupport && amountValid && selectedMethod != null,
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.brandBlue,
@@ -284,7 +307,7 @@ fun WithdrawScreen(
                             )
                         } else {
                             Text(
-                                text = "تأكيد طلب السحب",
+                                text = strings.submitWithdrawRequest,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             )
                         }
@@ -294,7 +317,7 @@ fun WithdrawScreen(
                 if (state.withdrawals.isNotEmpty()) {
                     item {
                         Text(
-                            text = "سجل طلبات السحب",
+                            text = strings.withdrawHistoryTitle,
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = colors.onSurface,
                         )
@@ -315,7 +338,7 @@ fun WithdrawScreen(
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = "${item.amountEgp} جنيه • ${item.methodLabel}",
+                                        text = "${item.amountEgp} ${strings.currencyEgp} • ${item.methodLabel}",
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                         color = colors.onSurface,
                                     )
@@ -326,8 +349,19 @@ fun WithdrawScreen(
                                     )
                                 }
                                 val isDone = item.status == "completed"
+                                val isRejected = item.status == "rejected"
+                                val badgeColor = when {
+                                    isDone -> colors.successGreen
+                                    isRejected -> colors.dangerRed
+                                    else -> colors.streakOrange
+                                }
+                                val badgeLabel = when {
+                                    isDone -> if (strings.isArabic) "تم التحويل" else "Paid"
+                                    isRejected -> if (strings.isArabic) "مرفوض" else "Rejected"
+                                    else -> if (strings.isArabic) "قيد المراجعة" else "Pending"
+                                }
                                 Surface(
-                                    color = (if (isDone) colors.successGreen else colors.streakOrange).copy(alpha = 0.16f),
+                                    color = badgeColor.copy(alpha = 0.16f),
                                     shape = RoundedCornerShape(999.dp),
                                 ) {
                                     Row(
@@ -342,11 +376,18 @@ fun WithdrawScreen(
                                                 tint = colors.successGreen,
                                                 modifier = Modifier.size(14.dp),
                                             )
+                                        } else if (isRejected) {
+                                            Icon(
+                                                Icons.Filled.Cancel,
+                                                contentDescription = null,
+                                                tint = colors.dangerRed,
+                                                modifier = Modifier.size(14.dp),
+                                            )
                                         }
                                         Text(
-                                            text = if (isDone) "تم التحويل" else "قيد المراجعة",
+                                            text = badgeLabel,
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = if (isDone) colors.successGreen else colors.streakOrange,
+                                            color = badgeColor,
                                         )
                                     }
                                 }

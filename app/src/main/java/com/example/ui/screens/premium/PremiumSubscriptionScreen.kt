@@ -52,11 +52,10 @@ import com.example.billing.BillingOutcome
 import com.example.billing.RczBillingManager
 import com.example.firebase.AuthManager
 import com.example.ui.components.RczToastBanner
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-private const val REFUND_POLICY_URL = "https://support.google.com/googleplay/answer/2479637?hl=ar"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,9 +67,13 @@ fun PremiumSubscriptionScreen(
     onClose: () -> Unit,
     onActivatePremium: (billingCycle: String, onSaved: (Boolean) -> Unit) -> Unit,
     onNavigateHome: () -> Unit,
+    monthlyPriceEgp: Int = 29,
+    annualPriceEgp: Int = 19,
+    languageCode: String = "ar",
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -88,7 +91,15 @@ fun PremiumSubscriptionScreen(
     var showRefundWebView by remember { mutableStateOf(false) }
     var toastMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(billingManager) {
+    val refundPolicyUrl = remember(strings.isArabic) {
+        if (strings.isArabic) {
+            "https://support.google.com/googleplay/answer/2479637?hl=ar"
+        } else {
+            "https://support.google.com/googleplay/answer/2479637?hl=en"
+        }
+    }
+
+    LaunchedEffect(billingManager, strings.isArabic) {
         billingManager.outcomes.collect { outcome ->
             when (outcome) {
                 is BillingOutcome.Success -> {
@@ -97,7 +108,11 @@ fun PremiumSubscriptionScreen(
                         if (saved) {
                             showSuccessDialog = true
                         } else {
-                            toastMessage = "تم الدفع، لكن تعذر تحديث الخطة في السحابة."
+                            toastMessage = if (strings.isArabic) {
+                                "تم الدفع، لكن تعذر تحديث الخطة في السحابة."
+                            } else {
+                                "Payment succeeded, but cloud plan sync failed."
+                            }
                         }
                     }
                 }
@@ -107,7 +122,7 @@ fun PremiumSubscriptionScreen(
                 }
                 BillingOutcome.Cancelled -> {
                     isProcessingPurchase = false
-                    toastMessage = "تم إلغاء عملية الشراء."
+                    toastMessage = if (strings.isArabic) "تم إلغاء عملية الشراء." else "Purchase cancelled."
                 }
                 is BillingOutcome.Error -> {
                     isProcessingPurchase = false
@@ -124,18 +139,32 @@ fun PremiumSubscriptionScreen(
         }
     }
 
-    val features = remember {
-        listOf(
-            "Decks وبطاقات غير محدودة",
-            "AI Card Generator",
-            "Scan & Create",
-            "Study Groups",
-            "مسابقات وبطولات",
-            "Marketplace (شراء وبيع)",
-            "Smart Analytics",
-            "Exam Mode",
-            "Study Planner",
-        )
+    val features = remember(strings.isArabic) {
+        if (strings.isArabic) {
+            listOf(
+                "Decks وبطاقات غير محدودة",
+                "AI Card Generator",
+                "Scan & Create",
+                "Study Groups",
+                "مسابقات وبطولات",
+                "Marketplace (شراء وبيع)",
+                "Smart Analytics",
+                "Exam Mode",
+                "Study Planner",
+            )
+        } else {
+            listOf(
+                "Unlimited Decks & Flashcards",
+                "AI Card Generator",
+                "Scan & Create",
+                "Study Groups",
+                "Tournaments & Battles",
+                "Marketplace (Buy & Sell)",
+                "Smart Analytics",
+                "Exam Mode",
+                "Study Planner",
+            )
+        }
     }
 
     Box(
@@ -163,7 +192,7 @@ fun PremiumSubscriptionScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Close,
-                                contentDescription = "إغلاق",
+                                contentDescription = strings.close,
                                 tint = Color.White,
                             )
                         }
@@ -191,7 +220,7 @@ fun PremiumSubscriptionScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        text = "RCZ Premium",
+                        text = strings.premiumTitle,
                         fontFamily = DisplayFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 32.sp,
@@ -199,7 +228,7 @@ fun PremiumSubscriptionScreen(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = "افتح كامل إمكانياتك",
+                        text = strings.premiumSubtitle,
                         style = MaterialTheme.typography.bodyLarge,
                         color = Color(0xFF9CA3AF),
                         textAlign = TextAlign.Center,
@@ -236,7 +265,7 @@ fun PremiumSubscriptionScreen(
                                     .testTag("billing_monthly_toggle"),
                             ) {
                                 Text(
-                                    text = "شهري",
+                                    text = strings.monthlyLabel,
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = if (isMonthly) FontWeight.Bold else FontWeight.Medium,
                                     ),
@@ -261,7 +290,7 @@ fun PremiumSubscriptionScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = "سنوي (وفر 30%)",
+                                        text = strings.annualSaveLabel,
                                         style = MaterialTheme.typography.bodyMedium.copy(
                                             fontWeight = if (!isMonthly) FontWeight.Bold else FontWeight.Medium,
                                         ),
@@ -285,7 +314,7 @@ fun PremiumSubscriptionScreen(
                                                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                                                 ) {
                                                     Text(
-                                                        text = "الأوفر",
+                                                        text = strings.bestValueBadge,
                                                         style = MaterialTheme.typography.labelSmall.copy(
                                                             fontWeight = FontWeight.Bold,
                                                         ),
@@ -332,7 +361,7 @@ fun PremiumSubscriptionScreen(
                         ) {
                             if (cycle == "annual") {
                                 Text(
-                                    text = "29",
+                                    text = "$monthlyPriceEgp",
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Medium,
                                     textDecoration = TextDecoration.LineThrough,
@@ -340,28 +369,32 @@ fun PremiumSubscriptionScreen(
                                     modifier = Modifier.testTag("annual_strikethrough_price"),
                                 )
                                 Text(
-                                    text = "19 جنيه / شهر",
+                                    text = "$annualPriceEgp ${strings.perMonthSuffix}",
                                     fontSize = 28.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
                                     modifier = Modifier.testTag("plan_price_text"),
                                 )
                                 Text(
-                                    text = "تُدفع سنوياً (وفر 30% مقارنة بالاشتراك الشهري)",
+                                    text = if (strings.isArabic) {
+                                        "تُدفع سنوياً (وفر مقارنة بالاشتراك الشهري)"
+                                    } else {
+                                        "Billed annually (Save compared to monthly billing)"
+                                    },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = SuccessGreen,
                                     textAlign = TextAlign.Center,
                                 )
                             } else {
                                 Text(
-                                    text = "29 جنيه / شهر",
+                                    text = "$monthlyPriceEgp ${strings.perMonthSuffix}",
                                     fontSize = 28.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
                                     modifier = Modifier.testTag("plan_price_text"),
                                 )
                                 Text(
-                                    text = "اشتراك شهري مرن — يمكنك الإلغاء في أي وقت",
+                                    text = strings.cancelAnytimeHint,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = Color(0xFF9CA3AF),
                                     textAlign = TextAlign.Center,
@@ -371,7 +404,7 @@ fun PremiumSubscriptionScreen(
                     }
                 }
 
-                // FEATURES LIST (Column)
+                // FEATURES LIST
                 Surface(
                     color = DarkSurfaceSubtle.copy(alpha = 0.85f),
                     shape = RoundedCornerShape(20.dp),
@@ -397,7 +430,7 @@ fun PremiumSubscriptionScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Check,
-                                        contentDescription = "متضمن",
+                                        contentDescription = null,
                                         tint = Color(0xFF22C55E),
                                         modifier = Modifier.size(16.dp),
                                     )
@@ -440,7 +473,11 @@ fun PremiumSubscriptionScreen(
                                 }
                                 val hostActivity = activity
                                 if (hostActivity == null) {
-                                    toastMessage = "تعذر فتح نافذة الدفع من هذه الشاشة."
+                                    toastMessage = if (strings.isArabic) {
+                                        "تعذر فتح نافذة الدفع من هذه الشاشة."
+                                    } else {
+                                        "Unable to launch checkout from this screen."
+                                    }
                                     return@clickable
                                 }
                                 if (isSignedIn) {
@@ -450,6 +487,7 @@ fun PremiumSubscriptionScreen(
                                             activity = hostActivity,
                                             billingCycle = billingCycle,
                                             uid = firebaseUid,
+                                            languageCode = languageCode,
                                         )
                                     }
                                 } else {
@@ -458,12 +496,14 @@ fun PremiumSubscriptionScreen(
                                         context = context,
                                         credentialManager = credentialManager,
                                         scope = scope,
-                                        onAuthSuccess = {
+                                        languageCode = languageCode,
+                                        onAuthSuccess = { user ->
                                             scope.launch {
                                                 billingManager.launchSubscriptionPurchase(
                                                     activity = hostActivity,
                                                     billingCycle = billingCycle,
-                                                    uid = firebaseUid,
+                                                    uid = user.uid,
+                                                    languageCode = languageCode,
                                                 )
                                             }
                                         },
@@ -473,7 +513,7 @@ fun PremiumSubscriptionScreen(
                                         },
                                         onAuthCancelled = {
                                             isProcessingPurchase = false
-                                            toastMessage = "يتطلب الاشتراك تسجيل الدخول بحساب Google أولاً"
+                                            toastMessage = strings.mustSignInFirst
                                         },
                                     )
                                 }
@@ -492,7 +532,7 @@ fun PremiumSubscriptionScreen(
                                     modifier = Modifier.size(22.dp),
                                 )
                                 Text(
-                                    text = "جاري الاتصال بـ Google Play...",
+                                    text = if (strings.isArabic) "جاري الاتصال بـ Google Play..." else "Connecting to Google Play...",
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
@@ -500,7 +540,7 @@ fun PremiumSubscriptionScreen(
                             }
                         } else {
                             Text(
-                                text = if (isAlreadyPremium) "أنت مشترك بالفعل في Premium" else "اشترك دلوقتي",
+                                text = if (isAlreadyPremium) strings.alreadySubscribed else strings.subscribeNow,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
@@ -509,7 +549,7 @@ fun PremiumSubscriptionScreen(
                     }
 
                     Text(
-                        text = "تجديد تلقائي. يمكنك الإلغاء في أي وقت",
+                        text = strings.cancelAnytimeHint,
                         style = MaterialTheme.typography.labelMedium,
                         color = Color(0xFF9CA3AF),
                         textAlign = TextAlign.Center,
@@ -520,7 +560,7 @@ fun PremiumSubscriptionScreen(
                         modifier = Modifier.testTag("refund_policy_button"),
                     ) {
                         Text(
-                            text = "سياسة الاسترداد",
+                            text = if (strings.isArabic) "سياسة الاسترداد" else "Refund Policy",
                             style = MaterialTheme.typography.labelMedium.copy(
                                 textDecoration = TextDecoration.Underline,
                                 fontWeight = FontWeight.SemiBold,
@@ -542,7 +582,6 @@ fun PremiumSubscriptionScreen(
         )
     }
 
-    // Success Dialog → Navigate to HomeScreen
     if (showSuccessDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -568,7 +607,7 @@ fun PremiumSubscriptionScreen(
             },
             title = {
                 Text(
-                    text = "مبروك! تم تفعيل RCZ Premium",
+                    text = strings.premiumActivatedMsg,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = Color.White,
                     textAlign = TextAlign.Center,
@@ -576,7 +615,11 @@ fun PremiumSubscriptionScreen(
             },
             text = {
                 Text(
-                    text = "تمت ترقية حسابك بنجاح! استمتع الآن بجميع المزايا بما فيها AI Card Generator وExam Mode والبطولات.",
+                    text = if (strings.isArabic) {
+                        "تمت ترقية حسابك بنجاح! استمتع الآن بجميع المزايا بما فيها AI Card Generator وExam Mode والبطولات."
+                    } else {
+                        "Your account has been upgraded! Enjoy AI Card Generator, Exam Mode, Tournaments, and unlimited Decks."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color(0xFF9CA3AF),
                     textAlign = TextAlign.Center,
@@ -594,16 +637,15 @@ fun PremiumSubscriptionScreen(
                     ),
                     modifier = Modifier.testTag("premium_success_home_button"),
                 ) {
-                    Text("الذهاب إلى الرئيسية", fontWeight = FontWeight.Bold)
+                    Text(strings.tabHome, fontWeight = FontWeight.Bold)
                 }
             },
         )
     }
 
-    // Refund Policy WebView Dialog
     if (showRefundWebView) {
         RefundPolicyWebViewDialog(
-            url = REFUND_POLICY_URL,
+            url = refundPolicyUrl,
             onDismiss = { showRefundWebView = false },
         )
     }
@@ -615,6 +657,7 @@ private fun RefundPolicyWebViewDialog(
     url: String,
     onDismiss: () -> Unit,
 ) {
+    val strings = LocalAppStrings.current
     var isLoading by remember { mutableStateOf(true) }
     var loadFailed by remember { mutableStateOf(false) }
 
@@ -631,7 +674,7 @@ private fun RefundPolicyWebViewDialog(
                 TopAppBar(
                     title = {
                         Text(
-                            text = "سياسة الاسترداد",
+                            text = if (strings.isArabic) "سياسة الاسترداد" else "Refund Policy",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = Color.White,
                         )
@@ -643,7 +686,7 @@ private fun RefundPolicyWebViewDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Close,
-                                contentDescription = "إغلاق",
+                                contentDescription = strings.close,
                                 tint = Color.White,
                             )
                         }
@@ -707,14 +750,18 @@ private fun RefundPolicyWebViewDialog(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
-                                text = "سياسة الاسترداد — RCZ Premium",
+                                text = if (strings.isArabic) "سياسة الاسترداد — RCZ Premium" else "Refund Policy — RCZ Premium",
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                 color = Color.White,
                                 textAlign = TextAlign.Center,
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "تتم إدارة جميع اشتراكات RCZ Premium عبر Google Play. يمكنك إلغاء التجديد التلقائي في أي وقت من إعدادات الاشتراك في متجر Google Play، كما تخضع طلبات الاسترداد لسياسة Google Play الرسمية.",
+                                text = if (strings.isArabic) {
+                                    "تتم إدارة جميع اشتراكات RCZ Premium عبر Google Play. يمكنك إلغاء التجديد التلقائي في أي وقت من إعدادات الاشتراك في متجر Google Play."
+                                } else {
+                                    "All RCZ Premium subscriptions are managed through Google Play. You can cancel auto-renewal anytime in Google Play subscription settings."
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color(0xFF9CA3AF),
                                 textAlign = TextAlign.Center,
@@ -727,7 +774,7 @@ private fun RefundPolicyWebViewDialog(
                                     contentColor = Color.White,
                                 ),
                             ) {
-                                Text("حسناً")
+                                Text(strings.close)
                             }
                         }
                     }

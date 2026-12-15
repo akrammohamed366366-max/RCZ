@@ -14,6 +14,11 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.OAuthProvider
@@ -91,25 +96,36 @@ object AuthManager {
         context: Context,
         credentialManager: CredentialManager,
         scope: CoroutineScope,
+        languageCode: String = "ar",
         onAuthSuccess: (FirebaseUser) -> Unit,
         onAuthError: (String) -> Unit,
         onAuthCancelled: () -> Unit = {},
         onAuthResultDetails: (user: FirebaseUser, isNewUser: Boolean) -> Unit = { _, _ -> },
     ) {
+        val isEn = languageCode == "en"
         val clientId = try {
             context.getString(R.string.default_web_client_id)
         } catch (_: Exception) {
-            onAuthError("إعداد تسجيل الدخول بحساب Google غير مكتمل (default_web_client_id).")
+            onAuthError(
+                if (isEn) "Google Sign-In configuration is incomplete (default_web_client_id)."
+                else "إعداد تسجيل الدخول بحساب Google غير مكتمل (default_web_client_id).",
+            )
             return
         }
         if (clientId.isBlank()) {
-            onAuthError("إعداد تسجيل الدخول بحساب Google غير مكتمل.")
+            onAuthError(
+                if (isEn) "Google Sign-In configuration is incomplete."
+                else "إعداد تسجيل الدخول بحساب Google غير مكتمل.",
+            )
             return
         }
 
         val activity = context as? Activity
         if (activity == null) {
-            onAuthError("تعذر فتح نافذة تسجيل الدخول من هذا السياق.")
+            onAuthError(
+                if (isEn) "Unable to open Google Sign-In dialog from this context."
+                else "تعذر فتح نافذة تسجيل الدخول من هذا السياق.",
+            )
             return
         }
 
@@ -132,10 +148,16 @@ object AuthManager {
                         onAuthResultDetails(user, isNew)
                         onAuthSuccess(user)
                     } else {
-                        onAuthError("تعذر إتمام تسجيل الدخول عبر Google.")
+                        onAuthError(
+                            if (isEn) "Failed to complete Google Sign-In."
+                            else "تعذر إتمام تسجيل الدخول عبر Google.",
+                        )
                     }
                 } else {
-                    onAuthError("نوع بيانات الاعتماد غير متوقع.")
+                    onAuthError(
+                        if (isEn) "Unexpected credential type returned."
+                        else "نوع بيانات الاعتماد غير متوقع.",
+                    )
                 }
             } catch (e: GetCredentialCancellationException) {
                 Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
@@ -144,7 +166,39 @@ object AuthManager {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Google Sign-In failed", e)
-                onAuthError(e.localizedMessage ?: "فشل تسجيل الدخول بحساب Google.")
+                onAuthError(mapAuthError(e, isEn, fallbackAr = "فشل تسجيل الدخول بحساب Google.", fallbackEn = "Google Sign-In failed."))
+            }
+        }
+    }
+
+    fun signInWithEmailPassword(
+        email: String,
+        password: String,
+        scope: CoroutineScope,
+        languageCode: String = "ar",
+        onSuccess: (FirebaseUser) -> Unit,
+        onError: (String) -> Unit,
+    ) {
+        val isEn = languageCode == "en"
+        scope.launch {
+            try {
+                val result = Firebase.auth
+                    .signInWithEmailAndPassword(email.trim(), password)
+                    .await()
+                val user = result.user
+                if (user != null) {
+                    onSuccess(user)
+                } else {
+                    onError(
+                        if (isEn) "Unable to complete sign-in."
+                        else "تعذر إتمام تسجيل الدخول.",
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Email sign-in failed", e)
+                onError(mapAuthError(e, isEn, fallbackAr = "فشل تسجيل الدخول بالبريد الإلكتروني.", fallbackEn = "Email sign-in failed."))
             }
         }
     }
@@ -154,9 +208,11 @@ object AuthManager {
         email: String,
         password: String,
         scope: CoroutineScope,
+        languageCode: String = "ar",
         onSuccess: (FirebaseUser) -> Unit,
         onError: (String) -> Unit,
     ) {
+        val isEn = languageCode == "en"
         scope.launch {
             try {
                 val result = Firebase.auth
@@ -172,13 +228,16 @@ object AuthManager {
                     }
                     onSuccess(user)
                 } else {
-                    onError("تعذر إنشاء الحساب في Firebase.")
+                    onError(
+                        if (isEn) "Could not create Firebase account."
+                        else "تعذر إنشاء الحساب في Firebase.",
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Email registration failed", e)
-                onError(e.localizedMessage ?: "فشل إنشاء الحساب.")
+                onError(mapAuthError(e, isEn, fallbackAr = "فشل إنشاء الحساب.", fallbackEn = "Registration failed."))
             }
         }
     }
@@ -186,9 +245,11 @@ object AuthManager {
     fun sendPasswordReset(
         email: String,
         scope: CoroutineScope,
+        languageCode: String = "ar",
         onSuccess: () -> Unit,
         onError: (String) -> Unit,
     ) {
+        val isEn = languageCode == "en"
         scope.launch {
             try {
                 Firebase.auth.sendPasswordResetEmail(email.trim()).await()
@@ -197,7 +258,7 @@ object AuthManager {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Password reset failed", e)
-                onError(e.localizedMessage ?: "تعذر إرسال رابط استعادة كلمة المرور.")
+                onError(mapAuthError(e, isEn, fallbackAr = "تعذر إرسال رابط استعادة كلمة المرور.", fallbackEn = "Failed to send password reset email."))
             }
         }
     }
@@ -205,12 +266,17 @@ object AuthManager {
     fun signInWithApple(
         context: Context,
         scope: CoroutineScope,
+        languageCode: String = "ar",
         onSuccess: (FirebaseUser, Boolean) -> Unit,
         onError: (String) -> Unit,
     ) {
+        val isEn = languageCode == "en"
         val activity = context as? Activity
         if (activity == null) {
-            onError("تعذر فتح نافذة تسجيل الدخول عبر Apple من هذا السياق.")
+            onError(
+                if (isEn) "Unable to open Apple Sign-In from this context."
+                else "تعذر فتح نافذة تسجيل الدخول عبر Apple من هذا السياق.",
+            )
             return
         }
         scope.launch {
@@ -229,13 +295,16 @@ object AuthManager {
                     val isNew = result.additionalUserInfo?.isNewUser ?: false
                     onSuccess(user, isNew)
                 } else {
-                    onError("تعذر إتمام تسجيل الدخول عبر Apple.")
+                    onError(
+                        if (isEn) "Failed to complete Apple Sign-In."
+                        else "تعذر إتمام تسجيل الدخول عبر Apple.",
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Apple Sign-In failed", e)
-                onError(e.localizedMessage ?: "فشل تسجيل الدخول عبر Apple.")
+                onError(mapAuthError(e, isEn, fallbackAr = "فشل تسجيل الدخول عبر Apple.", fallbackEn = "Apple Sign-In failed."))
             }
         }
     }
@@ -259,5 +328,28 @@ object AuthManager {
                 }
             }
         }
+    }
+
+    private fun mapAuthError(
+        e: Exception,
+        isEn: Boolean,
+        fallbackAr: String,
+        fallbackEn: String,
+    ): String = when (e) {
+        is FirebaseAuthInvalidUserException -> when (e.errorCode) {
+            "ERROR_USER_DISABLED" ->
+                if (isEn) "This account has been disabled." else "تم إيقاف هذا الحساب."
+            else ->
+                if (isEn) "No account found with this email." else "لا يوجد حساب مسجل بهذا البريد الإلكتروني."
+        }
+        is FirebaseAuthInvalidCredentialsException ->
+            if (isEn) "Incorrect email or password." else "البريد الإلكتروني أو كلمة المرور غير صحيحة."
+        is FirebaseAuthUserCollisionException ->
+            if (isEn) "This email is already registered." else "هذا البريد الإلكتروني مستخدم بالفعل."
+        is FirebaseAuthWeakPasswordException ->
+            if (isEn) "Password is too weak (use at least 6 characters)." else "كلمة المرور ضعيفة جداً (استخدم 6 أحرف على الأقل)."
+        is FirebaseNetworkException ->
+            if (isEn) "Network error — check your internet connection." else "تعذر الاتصال بالإنترنت؛ تحقق من الشبكة."
+        else -> e.localizedMessage?.takeIf { it.isNotBlank() } ?: if (isEn) fallbackEn else fallbackAr
     }
 }

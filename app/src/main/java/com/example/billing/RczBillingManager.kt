@@ -50,6 +50,9 @@ class RczBillingManager(
     private var pendingBillingCycle: String = "annual"
 
     @Volatile
+    private var activeLanguageCode: String = "ar"
+
+    @Volatile
     private var reconnectAttempt = 0
 
     private val purchasesUpdatedListener = PurchasesUpdatedListener { billingResult, purchases ->
@@ -73,22 +76,24 @@ class RczBillingManager(
         activity: Activity,
         billingCycle: String,
         uid: String?,
+        languageCode: String = "ar",
     ) {
         val safeCycle = if (billingCycle == "monthly") "monthly" else "annual"
         pendingBillingCycle = safeCycle
+        activeLanguageCode = if (languageCode == "en") "en" else "ar"
+        val isEn = activeLanguageCode == "en"
 
         val connectResult = ensureConnected()
         if (connectResult.responseCode != BillingResponseCode.OK) {
             _outcomes.emit(
                 BillingOutcome.Error(
-                    message = mapBillingError(connectResult),
+                    message = mapBillingError(connectResult, isEn),
                     responseCode = connectResult.responseCode,
                 ),
             )
             return
         }
 
-        // First check if user already owns an active RCZ Premium subscription
         val existingPurchases = queryActiveSubscriptions()
         val purchasedSub = existingPurchases.firstOrNull {
             it.purchaseState == Purchase.PurchaseState.PURCHASED
@@ -105,9 +110,13 @@ class RczBillingManager(
             _outcomes.emit(
                 BillingOutcome.Error(
                     message = if (detailsResult.responseCode == BillingResponseCode.OK) {
-                        "باقة الاشتراك ($productId) غير منشورة حالياً على Google Play Console لهذا التطبيق."
+                        if (isEn) {
+                            "Subscription plan ($productId) is not yet published in Google Play Console."
+                        } else {
+                            "باقة الاشتراك ($productId) غير منشورة حالياً على Google Play Console لهذا التطبيق."
+                        }
                     } else {
-                        mapBillingError(detailsResult)
+                        mapBillingError(detailsResult, isEn)
                     },
                     responseCode = detailsResult.responseCode,
                 ),
@@ -121,7 +130,10 @@ class RczBillingManager(
 
         if (selectedOfferToken.isNullOrBlank()) {
             _outcomes.emit(
-                BillingOutcome.Error("لا يوجد عرض تسعير متاح حالياً لباقة الاشتراك."),
+                BillingOutcome.Error(
+                    if (isEn) "No active pricing offer found for this subscription."
+                    else "لا يوجد عرض تسعير متاح حالياً لباقة الاشتراك.",
+                ),
             )
             return
         }
@@ -146,7 +158,7 @@ class RczBillingManager(
             } else {
                 _outcomes.emit(
                     BillingOutcome.Error(
-                        message = mapBillingError(launchResult),
+                        message = mapBillingError(launchResult, isEn),
                         responseCode = launchResult.responseCode,
                     ),
                 )
@@ -233,6 +245,7 @@ class RczBillingManager(
         billingResult: BillingResult,
         purchases: List<Purchase>?,
     ) {
+        val isEn = activeLanguageCode == "en"
         when (billingResult.responseCode) {
             BillingResponseCode.OK -> {
                 val validPurchase = purchases
@@ -243,9 +256,19 @@ class RczBillingManager(
                 } else {
                     val hasPending = purchases?.any { it.purchaseState == Purchase.PurchaseState.PENDING } == true
                     if (hasPending) {
-                        _outcomes.emit(BillingOutcome.Pending("عملية الدفع قيد التأكيد من متجر Google Play."))
+                        _outcomes.emit(
+                            BillingOutcome.Pending(
+                                if (isEn) "Payment is pending confirmation from Google Play."
+                                else "عملية الدفع قيد التأكيد من متجر Google Play.",
+                            ),
+                        )
                     } else {
-                        _outcomes.emit(BillingOutcome.Error("لم يتم العثور على إيصال شراء مكتمل."))
+                        _outcomes.emit(
+                            BillingOutcome.Error(
+                                if (isEn) "No completed purchase receipt found."
+                                else "لم يتم العثور على إيصال شراء مكتمل.",
+                            ),
+                        )
                     }
                 }
             }
@@ -256,7 +279,7 @@ class RczBillingManager(
             else -> {
                 _outcomes.emit(
                     BillingOutcome.Error(
-                        message = mapBillingError(billingResult),
+                        message = mapBillingError(billingResult, isEn),
                         responseCode = billingResult.responseCode,
                     ),
                 )
@@ -279,16 +302,20 @@ class RczBillingManager(
         }
     }
 
-    private fun mapBillingError(result: BillingResult): String = when (result.responseCode) {
+    private fun mapBillingError(result: BillingResult, isEn: Boolean): String = when (result.responseCode) {
         BillingResponseCode.BILLING_UNAVAILABLE ->
-            "متجر Google Play للفوترة غير متاح على هذا الجهاز أو الحساب."
+            if (isEn) "Google Play Billing is unavailable on this device or account."
+            else "متجر Google Play للفوترة غير متاح على هذا الجهاز أو الحساب."
         BillingResponseCode.SERVICE_UNAVAILABLE,
         BillingResponseCode.NETWORK_ERROR,
-        -> "تعذر الاتصال بخدمة Google Play؛ تحقق من اتصالك بالإنترنت."
+        -> if (isEn) "Unable to reach Google Play; check your internet connection."
+        else "تعذر الاتصال بخدمة Google Play؛ تحقق من اتصالك بالإنترنت."
         BillingResponseCode.ITEM_UNAVAILABLE ->
-            "باقة الاشتراك غير متوفرة حالياً في متجر Google Play."
+            if (isEn) "Subscription plan is currently unavailable on Google Play."
+            else "باقة الاشتراك غير متوفرة حالياً في متجر Google Play."
         else ->
-            "تعذر إتمام الدفع عبر Google Play (رمز ${result.responseCode})."
+            if (isEn) "Google Play checkout failed (code ${result.responseCode})."
+            else "تعذر إتمام الدفع عبر Google Play (رمز ${result.responseCode})."
     }
 
     fun destroy() {

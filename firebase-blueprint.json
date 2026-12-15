@@ -10,6 +10,7 @@
         "plan": { "type": "string", "enum": ["free", "premium"], "description": "Subscription tier" },
         "coins": { "type": "integer", "description": "RCZ Coins balance" },
         "role": { "type": "string", "enum": ["user", "admin"], "description": "Access role (immutable by user)" },
+        "suspended": { "type": "boolean", "description": "Whether account is suspended by an administrator" },
         "premiumSince": { "type": "string", "format": "date-time", "description": "Timestamp when premium became active or null" },
         "stats": {
           "type": "object",
@@ -398,6 +399,54 @@
         "createdAt": { "type": "string", "format": "date-time", "description": "Submission timestamp" }
       },
       "required": ["reporterId", "category", "title", "description", "includeDeviceInfo", "status", "createdAt"]
+    },
+    "AppGlobalConfig": {
+      "title": "AppGlobalConfig",
+      "description": "Global dynamic app configuration, branding, pricing, limits, and feature toggles controlled by admins.",
+      "type": "object",
+      "properties": {
+        "appNameAr": { "type": "string", "description": "Arabic app name" },
+        "appNameEn": { "type": "string", "description": "English app name" },
+        "taglineAr": { "type": "string", "description": "Arabic tagline" },
+        "taglineEn": { "type": "string", "description": "English tagline" },
+        "appLogoUrl": { "type": "string", "description": "Live in-app logo URL" },
+        "splashBannerUrl": { "type": "string", "description": "Live splash/hero banner URL" },
+        "monthlyPriceEgp": { "type": "integer", "description": "Monthly Premium subscription price in EGP" },
+        "annualPriceEgp": { "type": "integer", "description": "Annual Premium subscription price per month in EGP" },
+        "commissionPercent": { "type": "integer", "description": "RCZ Marketplace commission percentage (0-50)" },
+        "minWithdrawalEgp": { "type": "integer", "description": "Minimum withdrawal threshold in EGP" },
+        "freeMaxDecks": { "type": "integer", "description": "Free tier deck limit" },
+        "freeMaxCards": { "type": "integer", "description": "Free tier card limit" },
+        "welcomeCoins": { "type": "integer", "description": "Default welcome coins for new users" },
+        "defaultDailyGoal": { "type": "integer", "description": "Default daily cards goal" },
+        "announcementAr": { "type": "string", "description": "Optional Arabic banner announcement" },
+        "announcementEn": { "type": "string", "description": "Optional English banner announcement" },
+        "maintenanceMode": { "type": "boolean", "description": "Enable app-wide maintenance banner/guard" },
+        "registrationEnabled": { "type": "boolean", "description": "Allow new user registrations" },
+        "marketplaceEnabled": { "type": "boolean", "description": "Enable Marketplace access" },
+        "aiGeneratorEnabled": { "type": "boolean", "description": "Enable AI Card Generator" },
+        "competitionsEnabled": { "type": "boolean", "description": "Enable Competitions & Battles" },
+        "withdrawalsEnabled": { "type": "boolean", "description": "Enable Seller Withdrawals" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last config update timestamp" },
+        "updatedBy": { "type": "string", "description": "Admin UID who updated config" }
+      }
+    },
+    "StarterCard": {
+      "title": "StarterCard",
+      "description": "Admin-managed app flashcard displayed to signed-in students.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Card headline or deck reference" },
+        "subject": { "type": "string", "description": "Academic subject" },
+        "question": { "type": "string", "description": "Card front question" },
+        "answer": { "type": "string", "description": "Card back answer" },
+        "imageUrl": { "type": "string", "description": "Optional image URL" },
+        "deckTitleAr": { "type": "string", "description": "Optional Arabic deck title" },
+        "deckTitleEn": { "type": "string", "description": "Optional English deck title" },
+        "active": { "type": "boolean", "description": "Whether the card is visible to students" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["title", "subject", "question", "answer", "createdAt"]
     }
   },
   "firestore": {
@@ -516,6 +565,14 @@
     "/bug_reports/{reportId}": {
       "schema": { "$ref": "#/entities/BugReport" },
       "description": "User bug reports scoped to reporterId and admins."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppGlobalConfig" },
+      "description": "Global dynamic app settings, branding, pricing, and feature toggles."
+    },
+    "/starter_cards/{cardId}": {
+      "schema": { "$ref": "#/entities/StarterCard" },
+      "description": "Admin-managed starter flashcards visible across the app."
     }
   }
 }

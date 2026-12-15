@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
@@ -55,14 +56,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -72,20 +74,24 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
-import com.example.R
 import com.example.firebase.AuthManager
+import com.example.model.AppGlobalConfig
+import com.example.ui.components.LanguageToggleChip
+import com.example.ui.components.RczNetworkImage
 import com.example.ui.components.ThemeToggleButton
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.BodyFontFamily
 import com.example.ui.theme.DisplayFontFamily
 import com.example.ui.theme.LocalRczColors
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 
 @Composable
 fun LoginRegisterScreen(
     isDark: Boolean,
+    languageCode: String = "ar",
+    appConfig: AppGlobalConfig = AppGlobalConfig(),
     onToggleTheme: () -> Unit,
+    onToggleLanguage: () -> Unit = {},
     onCheckUserExists: suspend (uid: String) -> Boolean,
     onCreateRegisteredUser: suspend (uid: String, fullName: String, email: String) -> Result<Unit>,
     onNavigateToHome: () -> Unit,
@@ -93,6 +99,7 @@ fun LoginRegisterScreen(
     onContinueAsGuest: () -> Unit,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -131,6 +138,12 @@ fun LoginRegisterScreen(
         cursorColor = colors.brandBlue,
     )
 
+    val appTitle = if (strings.isArabic) {
+        appConfig.appNameAr.ifBlank { "RCZ" }
+    } else {
+        appConfig.appNameEn.ifBlank { "RCZ" }
+    }
+
     Scaffold(
         containerColor = colors.surface,
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -150,26 +163,45 @@ fun LoginRegisterScreen(
                     .padding(horizontal = 24.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                // Header: Theme Toggle & Top Center "RCZ" 36sp Bold #4E8EF7
-                Box(modifier = Modifier.fillMaxWidth()) {
+                // Header: Theme Toggle, App Brand & Language Toggle
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
                     ThemeToggleButton(
                         isDark = isDark,
                         onToggle = onToggleTheme,
-                        modifier = Modifier.align(Alignment.CenterStart),
                     )
-                    Text(
-                        text = stringResource(R.string.splash_logo),
-                        fontFamily = DisplayFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 36.sp,
-                        color = colors.brandBlue,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .testTag("auth_header_logo"),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (appConfig.appLogoUrl.isNotBlank()) {
+                            RczNetworkImage(
+                                url = appConfig.appLogoUrl,
+                                contentDescription = appTitle,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp)),
+                            )
+                        }
+                        Text(
+                            text = appTitle,
+                            fontFamily = DisplayFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 32.sp,
+                            color = colors.brandBlue,
+                            modifier = Modifier.testTag("auth_header_logo"),
+                        )
+                    }
+                    LanguageToggleChip(
+                        languageCode = languageCode,
+                        onToggle = onToggleLanguage,
                     )
                 }
 
-                // TabRow with 2 tabs & #4E8EF7 active indicator
                 TabRow(
                     selectedTabIndex = selectedTab,
                     containerColor = colors.surface,
@@ -193,7 +225,7 @@ fun LoginRegisterScreen(
                         onClick = { if (!isLoading) selectedTab = 0 },
                         text = {
                             Text(
-                                text = stringResource(R.string.auth_tab_login),
+                                text = strings.loginTab,
                                 fontFamily = BodyFontFamily,
                                 fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal,
                                 color = if (selectedTab == 0) colors.onSurface else colors.onSurfaceMuted,
@@ -206,7 +238,7 @@ fun LoginRegisterScreen(
                         onClick = { if (!isLoading) selectedTab = 1 },
                         text = {
                             Text(
-                                text = stringResource(R.string.auth_tab_register),
+                                text = strings.registerTab,
                                 fontFamily = BodyFontFamily,
                                 fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal,
                                 color = if (selectedTab == 1) colors.onSurface else colors.onSurfaceMuted,
@@ -225,7 +257,7 @@ fun LoginRegisterScreen(
                         OutlinedTextField(
                             value = loginEmail,
                             onValueChange = { loginEmail = it },
-                            label = { Text(stringResource(R.string.auth_email)) },
+                            label = { Text(strings.email) },
                             placeholder = { Text("name@example.com") },
                             singleLine = true,
                             enabled = !isLoading,
@@ -243,7 +275,7 @@ fun LoginRegisterScreen(
                         OutlinedTextField(
                             value = loginPassword,
                             onValueChange = { loginPassword = it },
-                            label = { Text(stringResource(R.string.auth_password)) },
+                            label = { Text(strings.password) },
                             placeholder = { Text("••••••••") },
                             singleLine = true,
                             enabled = !isLoading,
@@ -267,7 +299,7 @@ fun LoginRegisterScreen(
                                         } else {
                                             Icons.Outlined.VisibilityOff
                                         },
-                                        contentDescription = "تبديل إظهار كلمة المرور",
+                                        contentDescription = strings.password,
                                         tint = colors.onSurfaceMuted,
                                     )
                                 }
@@ -279,13 +311,12 @@ fun LoginRegisterScreen(
                                 .testTag("login_password_input"),
                         )
 
-                        // Forgot password - right aligned in RTL
                         Box(
                             modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             Text(
-                                text = stringResource(R.string.auth_forgot_password),
+                                text = strings.forgotPassword,
                                 fontFamily = BodyFontFamily,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
@@ -296,15 +327,16 @@ fun LoginRegisterScreen(
                                     .clickable(enabled = !isLoading) {
                                         val cleanEmail = loginEmail.trim()
                                         if (!Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
-                                            showSnackbar("أدخل بريدك الإلكتروني أولاً لاستعادة كلمة المرور.")
+                                            showSnackbar(strings.enterEmailFirstForReset)
                                         } else {
                                             isLoading = true
                                             AuthManager.sendPasswordReset(
                                                 email = cleanEmail,
                                                 scope = scope,
+                                                languageCode = languageCode,
                                                 onSuccess = {
                                                     isLoading = false
-                                                    showSnackbar("تم إرسال رابط إعادة تعيين كلمة المرور إلى $cleanEmail")
+                                                    showSnackbar("${strings.resetEmailSent} ($cleanEmail)")
                                                 },
                                                 onError = { err ->
                                                     isLoading = false
@@ -322,26 +354,38 @@ fun LoginRegisterScreen(
                             onClick = {
                                 val cleanEmail = loginEmail.trim()
                                 if (!Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
-                                    showSnackbar("يرجى إدخال بريد إلكتروني صحيح.")
+                                    showSnackbar(strings.enterValidEmail)
                                     return@Button
                                 }
                                 if (loginPassword.length < 6) {
-                                    showSnackbar("كلمة المرور يجب أن تكون 6 أحرف على الأقل.")
+                                    showSnackbar(strings.passwordMinChars)
                                     return@Button
                                 }
-                                val currentUser = Firebase.auth.currentUser
-                                if (currentUser != null && currentUser.email.equals(cleanEmail, ignoreCase = true)) {
-                                    isLoading = true
-                                    scope.launch {
-                                        val exists = onCheckUserExists(currentUser.uid)
+                                isLoading = true
+                                AuthManager.signInWithEmailPassword(
+                                    email = cleanEmail,
+                                    password = loginPassword,
+                                    scope = scope,
+                                    languageCode = languageCode,
+                                    onSuccess = { user ->
+                                        scope.launch {
+                                            val fallbackName = user.displayName
+                                                ?.takeIf { it.isNotBlank() }
+                                                ?: cleanEmail.substringBefore("@")
+                                            // Ensure users/{uid} document exists so user appears in Admin immediately
+                                            val existed = onCheckUserExists(user.uid)
+                                            if (!existed) {
+                                                onCreateRegisteredUser(user.uid, fallbackName, user.email ?: cleanEmail)
+                                            }
+                                            isLoading = false
+                                            if (existed) onNavigateToHome() else onNavigateToChoosePlan()
+                                        }
+                                    },
+                                    onError = { err ->
                                         isLoading = false
-                                        if (exists) onNavigateToHome() else onNavigateToChoosePlan()
-                                    }
-                                } else {
-                                    // Direct email/password sign-in requires enabling Email/Password provider in Firebase Console;
-                                    // prompt user to sign in securely with Google Credential Manager below.
-                                    showSnackbar("يرجى تفعيل Email/Password من Firebase Console أو المتابعة مباشرة بحساب Google.")
-                                }
+                                        showSnackbar(err)
+                                    },
+                                )
                             },
                             enabled = !isLoading,
                             colors = ButtonDefaults.buttonColors(
@@ -362,7 +406,7 @@ fun LoginRegisterScreen(
                                 )
                             } else {
                                 Text(
-                                    text = stringResource(R.string.auth_tab_login),
+                                    text = strings.loginButton,
                                     fontFamily = BodyFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp,
@@ -376,13 +420,30 @@ fun LoginRegisterScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
+                        if (!appConfig.registrationEnabled) {
+                            Surface(
+                                color = colors.dangerRed.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, colors.dangerRed.copy(alpha = 0.4f)),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(
+                                    text = strings.registrationDisabledMessage,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.dangerRed,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
+                                )
+                            }
+                        }
+
                         OutlinedTextField(
                             value = registerName,
                             onValueChange = { registerName = it },
-                            label = { Text(stringResource(R.string.auth_full_name)) },
-                            placeholder = { Text("أحمد محمد") },
+                            label = { Text(strings.fullName) },
+                            placeholder = { Text(if (strings.isArabic) "أحمد محمد" else "Ahmed Mohamed") },
                             singleLine = true,
-                            enabled = !isLoading,
+                            enabled = !isLoading && appConfig.registrationEnabled,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Text,
                                 imeAction = ImeAction.Next,
@@ -397,10 +458,10 @@ fun LoginRegisterScreen(
                         OutlinedTextField(
                             value = registerEmail,
                             onValueChange = { registerEmail = it },
-                            label = { Text(stringResource(R.string.auth_email)) },
+                            label = { Text(strings.email) },
                             placeholder = { Text("name@example.com") },
                             singleLine = true,
-                            enabled = !isLoading,
+                            enabled = !isLoading && appConfig.registrationEnabled,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Email,
                                 imeAction = ImeAction.Next,
@@ -415,10 +476,10 @@ fun LoginRegisterScreen(
                         OutlinedTextField(
                             value = registerPassword,
                             onValueChange = { registerPassword = it },
-                            label = { Text(stringResource(R.string.auth_password)) },
+                            label = { Text(strings.password) },
                             placeholder = { Text("••••••••") },
                             singleLine = true,
-                            enabled = !isLoading,
+                            enabled = !isLoading && appConfig.registrationEnabled,
                             visualTransformation = if (registerPasswordVisible) {
                                 VisualTransformation.None
                             } else {
@@ -439,7 +500,7 @@ fun LoginRegisterScreen(
                                         } else {
                                             Icons.Outlined.VisibilityOff
                                         },
-                                        contentDescription = "تبديل إظهار كلمة المرور",
+                                        contentDescription = strings.password,
                                         tint = colors.onSurfaceMuted,
                                     )
                                 }
@@ -454,10 +515,10 @@ fun LoginRegisterScreen(
                         OutlinedTextField(
                             value = registerConfirmPassword,
                             onValueChange = { registerConfirmPassword = it },
-                            label = { Text(stringResource(R.string.auth_confirm_password)) },
+                            label = { Text(strings.confirmPassword) },
                             placeholder = { Text("••••••••") },
                             singleLine = true,
-                            enabled = !isLoading,
+                            enabled = !isLoading && appConfig.registrationEnabled,
                             visualTransformation = if (registerConfirmVisible) {
                                 VisualTransformation.None
                             } else {
@@ -478,7 +539,7 @@ fun LoginRegisterScreen(
                                         } else {
                                             Icons.Outlined.VisibilityOff
                                         },
-                                        contentDescription = "تبديل إظهار تأكيد كلمة المرور",
+                                        contentDescription = strings.confirmPassword,
                                         tint = colors.onSurfaceMuted,
                                     )
                                 }
@@ -492,23 +553,27 @@ fun LoginRegisterScreen(
 
                         Button(
                             onClick = {
+                                if (!appConfig.registrationEnabled) {
+                                    showSnackbar(strings.registrationDisabledMessage)
+                                    return@Button
+                                }
                                 val cleanName = registerName.trim()
                                 val cleanEmail = registerEmail.trim()
                                 when {
                                     cleanName.isBlank() -> {
-                                        showSnackbar("يرجى إدخال الاسم الكامل.")
+                                        showSnackbar(strings.enterFullName)
                                         return@Button
                                     }
                                     !Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches() -> {
-                                        showSnackbar("يرجى إدخال بريد إلكتروني صحيح.")
+                                        showSnackbar(strings.enterValidEmail)
                                         return@Button
                                     }
                                     registerPassword.length < 6 -> {
-                                        showSnackbar("كلمة المرور يجب أن تكون 6 أحرف على الأقل.")
+                                        showSnackbar(strings.passwordMinChars)
                                         return@Button
                                     }
                                     registerPassword != registerConfirmPassword -> {
-                                        showSnackbar("كلمتا المرور غير متطابقتين.")
+                                        showSnackbar(strings.passwordsDoNotMatch)
                                         return@Button
                                     }
                                 }
@@ -518,6 +583,7 @@ fun LoginRegisterScreen(
                                     email = cleanEmail,
                                     password = registerPassword,
                                     scope = scope,
+                                    languageCode = languageCode,
                                     onSuccess = { user ->
                                         scope.launch {
                                             val result = onCreateRegisteredUser(user.uid, cleanName, cleanEmail)
@@ -525,7 +591,7 @@ fun LoginRegisterScreen(
                                             result.onSuccess {
                                                 onNavigateToChoosePlan()
                                             }.onFailure { e ->
-                                                showSnackbar(e.localizedMessage ?: "تعذر حفظ بيانات المستخدم.")
+                                                showSnackbar(e.localizedMessage ?: strings.invalidCredentialsError)
                                             }
                                         }
                                     },
@@ -535,7 +601,7 @@ fun LoginRegisterScreen(
                                     },
                                 )
                             },
-                            enabled = !isLoading,
+                            enabled = !isLoading && appConfig.registrationEnabled,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = colors.brandBlue,
                                 contentColor = colors.onBrandBlue,
@@ -554,7 +620,7 @@ fun LoginRegisterScreen(
                                 )
                             } else {
                                 Text(
-                                    text = stringResource(R.string.auth_tab_register),
+                                    text = strings.createAccountButton,
                                     fontFamily = BodyFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp,
@@ -564,7 +630,7 @@ fun LoginRegisterScreen(
                     }
                 }
 
-                // Divider with text "أو" centered
+                // Divider OR
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -576,7 +642,7 @@ fun LoginRegisterScreen(
                         color = colors.border,
                     )
                     Text(
-                        text = stringResource(R.string.auth_divider_or),
+                        text = strings.orDivider,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceMuted,
                     )
@@ -587,7 +653,7 @@ fun LoginRegisterScreen(
                     )
                 }
 
-                // Social buttons (outlined): Google & Apple
+                // Social buttons: Google & Apple + Guest
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -601,10 +667,16 @@ fun LoginRegisterScreen(
                                 context = context,
                                 credentialManager = credentialManager,
                                 scope = scope,
+                                languageCode = languageCode,
                                 onAuthSuccess = { user ->
                                     if (!handledDetails) {
                                         scope.launch {
                                             val exists = onCheckUserExists(user.uid)
+                                            if (!exists) {
+                                                val name = user.displayName?.takeIf { it.isNotBlank() }
+                                                    ?: user.email?.substringBefore("@").orEmpty()
+                                                onCreateRegisteredUser(user.uid, name, user.email.orEmpty())
+                                            }
                                             isLoading = false
                                             if (exists) onNavigateToHome() else onNavigateToChoosePlan()
                                         }
@@ -616,12 +688,17 @@ fun LoginRegisterScreen(
                                 },
                                 onAuthCancelled = {
                                     isLoading = false
-                                    showSnackbar("تم إلغاء تسجيل الدخول")
+                                    showSnackbar(if (strings.isArabic) "تم إلغاء تسجيل الدخول" else "Sign-in cancelled")
                                 },
                                 onAuthResultDetails = { user, isNewUser ->
                                     handledDetails = true
                                     scope.launch {
                                         val exists = if (isNewUser) false else onCheckUserExists(user.uid)
+                                        if (!exists) {
+                                            val name = user.displayName?.takeIf { it.isNotBlank() }
+                                                ?: user.email?.substringBefore("@").orEmpty()
+                                            onCreateRegisteredUser(user.uid, name, user.email.orEmpty())
+                                        }
                                         isLoading = false
                                         if (exists) onNavigateToHome() else onNavigateToChoosePlan()
                                     }
@@ -639,7 +716,7 @@ fun LoginRegisterScreen(
                         GoogleGMark(tint = colors.onSurface, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = stringResource(R.string.auth_google_continue),
+                            text = strings.continueGoogle,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                             color = colors.onSurface,
                         )
@@ -652,9 +729,15 @@ fun LoginRegisterScreen(
                             AuthManager.signInWithApple(
                                 context = context,
                                 scope = scope,
+                                languageCode = languageCode,
                                 onSuccess = { user, isNewUser ->
                                     scope.launch {
                                         val exists = if (isNewUser) false else onCheckUserExists(user.uid)
+                                        if (!exists) {
+                                            val name = user.displayName?.takeIf { it.isNotBlank() }
+                                                ?: user.email?.substringBefore("@").orEmpty()
+                                            onCreateRegisteredUser(user.uid, name, user.email.orEmpty())
+                                        }
                                         isLoading = false
                                         if (exists) onNavigateToHome() else onNavigateToChoosePlan()
                                     }
@@ -676,7 +759,7 @@ fun LoginRegisterScreen(
                         AppleMark(tint = colors.onSurface, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = stringResource(R.string.auth_apple_continue),
+                            text = strings.continueApple,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                             color = colors.onSurface,
                         )
@@ -691,7 +774,7 @@ fun LoginRegisterScreen(
                             .testTag("guest_continue_button"),
                     ) {
                         Text(
-                            text = stringResource(R.string.auth_guest_continue),
+                            text = strings.continueGuest,
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceMuted,
                         )

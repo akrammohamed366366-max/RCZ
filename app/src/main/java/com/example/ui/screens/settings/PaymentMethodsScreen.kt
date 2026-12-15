@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.model.PayoutMethod
 import com.example.ui.components.RczBackButton
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.state.RczUiState
 import com.example.ui.theme.LocalRczColors
 
@@ -71,6 +72,7 @@ fun PaymentMethodsScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     var showAddDialog by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -81,7 +83,7 @@ fun PaymentMethodsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "طرق الدفع",
+                        text = strings.paymentMethodsTitle,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -89,7 +91,7 @@ fun PaymentMethodsScreen(
                 navigationIcon = {
                     RczBackButton(
                         onClick = onBack,
-                        contentDescription = "رجوع",
+                        contentDescription = strings.back,
                         modifier = Modifier.testTag("payment_methods_back_button"),
                     )
                 },
@@ -103,7 +105,7 @@ fun PaymentMethodsScreen(
                 contentColor = Color.White,
                 modifier = Modifier.testTag("add_payment_method_fab"),
             ) {
-                Icon(Icons.Filled.Add, contentDescription = "إضافة طريقة دفع")
+                Icon(Icons.Filled.Add, contentDescription = strings.addPaymentMethod)
             }
         },
     ) { innerPadding ->
@@ -143,12 +145,16 @@ fun PaymentMethodsScreen(
                                     modifier = Modifier.size(36.dp),
                                 )
                                 Text(
-                                    text = "لا توجد طرق سحب مضافة بعد",
+                                    text = strings.noPaymentMethods,
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = colors.onSurface,
                                 )
                                 Text(
-                                    text = "أضف فودافون كاش أو إنستا باي أو حسابك البنكي لاستلام أرباح المتجر.",
+                                    text = if (strings.isArabic) {
+                                        "أضف فودافون كاش أو إنستا باي أو حسابك البنكي لاستلام أرباح المتجر."
+                                    } else {
+                                        "Add Vodafone Cash, InstaPay, or a bank account to withdraw marketplace earnings."
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.onSurfaceMuted,
                                 )
@@ -157,7 +163,7 @@ fun PaymentMethodsScreen(
                                     colors = ButtonDefaults.buttonColors(containerColor = colors.brandBlue),
                                     modifier = Modifier.testTag("empty_add_payment_method_button"),
                                 ) {
-                                    Text("إضافة طريقة دفع")
+                                    Text(strings.addPaymentMethod)
                                 }
                             }
                         }
@@ -194,6 +200,7 @@ private fun PayoutMethodCard(
     onDelete: () -> Unit,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val icon = when (method.type) {
         "bank" -> Icons.Filled.AccountBalance
         "instapay" -> Icons.Filled.CreditCard
@@ -237,7 +244,7 @@ private fun PayoutMethodCard(
                                 shape = RoundedCornerShape(999.dp),
                             ) {
                                 Text(
-                                    text = "افتراضي",
+                                    text = if (strings.isArabic) "افتراضي" else "Default",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = colors.brandBlue,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -267,7 +274,7 @@ private fun PayoutMethodCard(
             ) {
                 Icon(
                     imageVector = Icons.Filled.DeleteOutline,
-                    contentDescription = "حذف طريقة الدفع",
+                    contentDescription = strings.delete,
                     tint = colors.dangerRed,
                 )
             }
@@ -282,16 +289,17 @@ private fun AddPaymentMethodDialog(
     onSubmit: (type: String, label: String, accountNumber: String, holderName: String, isDefault: Boolean) -> Unit,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     var selectedType by remember { mutableStateOf("vodafone_cash") }
     var accountNumber by remember { mutableStateOf("") }
     var holderName by remember { mutableStateOf("") }
     var isDefault by remember { mutableStateOf(true) }
 
-    val typeOptions = remember {
+    val typeOptions = remember(strings.isArabic) {
         listOf(
-            "vodafone_cash" to "فودافون كاش",
-            "instapay" to "إنستا باي",
-            "bank" to "حساب بنكي",
+            "vodafone_cash" to strings.vodafoneCash,
+            "instapay" to strings.instaPay,
+            "bank" to strings.bankTransfer,
         )
     }
     val selectedLabel = typeOptions.first { it.first == selectedType }.second
@@ -301,7 +309,7 @@ private fun AddPaymentMethodDialog(
         containerColor = colors.surfaceSubtle,
         title = {
             Text(
-                text = "إضافة طريقة دفع",
+                text = strings.addPaymentMethod,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.onSurface,
             )
@@ -323,15 +331,7 @@ private fun AddPaymentMethodDialog(
                 OutlinedTextField(
                     value = accountNumber,
                     onValueChange = { accountNumber = it },
-                    label = {
-                        Text(
-                            when (selectedType) {
-                                "instapay" -> "عنوان InstaPay أو رقم الهاتف"
-                                "bank" -> "رقم الحساب / IBAN"
-                                else -> "رقم محفظة فودافون كاش"
-                            },
-                        )
-                    },
+                    label = { Text(strings.accountNumberInput) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -340,7 +340,7 @@ private fun AddPaymentMethodDialog(
                 OutlinedTextField(
                     value = holderName,
                     onValueChange = { holderName = it },
-                    label = { Text("الاسم بالكامل") },
+                    label = { Text(strings.holderNameInput) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -353,7 +353,7 @@ private fun AddPaymentMethodDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("تعيين كطريقة افتراضية", style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                    Text(strings.setAsDefault, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
                     Switch(checked = isDefault, onCheckedChange = { isDefault = it })
                 }
             }
@@ -368,13 +368,13 @@ private fun AddPaymentMethodDialog(
                 if (isSubmitting) {
                     CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                 } else {
-                    Text("حفظ")
+                    Text(strings.save)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("إلغاء", color = colors.onSurfaceMuted)
+                Text(strings.cancel, color = colors.onSurfaceMuted)
             }
         },
     )

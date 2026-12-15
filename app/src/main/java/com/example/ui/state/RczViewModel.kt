@@ -9,17 +9,22 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.data.RczImages
 import com.example.data.RczSeedData
 import com.example.data.SettingsPreferences
 import com.example.firebase.AuthManager
 import com.example.firebase.RczAiRepository
 import com.example.firebase.RczFirebaseRepository
+import com.example.model.AchievementBadge
 import com.example.model.ActivityEvent
+import com.example.model.AdminBugReportItem
+import com.example.model.AdminOrderSummary
+import com.example.model.AdminReportItem
 import com.example.model.AdminSubmission
+import com.example.model.AdminUserSummary
+import com.example.model.AdminWithdrawalItem
+import com.example.model.AppGlobalConfig
 import com.example.model.AppNotification
 import com.example.model.AppSettings
-import com.example.model.AchievementBadge
 import com.example.model.Deck
 import com.example.model.DeckAccent
 import com.example.model.ExamQuestion
@@ -32,12 +37,15 @@ import com.example.model.PayoutMethod
 import com.example.model.QuizBattle
 import com.example.model.SellerBadge
 import com.example.model.SellerPublicProfile
+import com.example.model.StarterCard
 import com.example.model.SubmissionStatus
 import com.example.model.Tournament
 import com.example.model.UpcomingCompetition
 import com.example.model.UserProfile
 import com.example.model.WithdrawalRecord
 import com.example.notifications.StudyReminderScheduler
+import com.example.ui.i18n.RczStrings
+import com.example.ui.i18n.stringsForLanguage
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
@@ -58,32 +66,33 @@ import kotlinx.coroutines.withContext
 
 data class RczUiState(
     val isSignedIn: Boolean = false,
+    val isSuspended: Boolean = false,
     val firebaseUid: String? = null,
     val isAdmin: Boolean = false,
     val aiGeneratingDeck: Boolean = false,
     val statusMessage: String? = null,
     val errorMessage: String? = null,
-    val profile: UserProfile = RczSeedData.initialProfile.copy(isPremium = false),
+    val profile: UserProfile = UserProfile(),
     val settings: AppSettings = AppSettings(),
-    val decks: List<Deck> = RczSeedData.initialDecks,
-    val products: List<MarketplaceProduct> = RczSeedData.initialProducts,
-    val featuredProducts: List<MarketplaceProduct> = RczSeedData.initialProducts
-        .sortedByDescending { it.salesCount }
-        .take(10),
+    val appConfig: AppGlobalConfig = AppGlobalConfig(),
+    val starterCards: List<StarterCard> = emptyList(),
+    val decks: List<Deck> = emptyList(),
+    val products: List<MarketplaceProduct> = emptyList(),
+    val featuredProducts: List<MarketplaceProduct> = emptyList(),
     val selectedMarketplaceCategory: String = "الكل",
     val isLoadingMoreProducts: Boolean = false,
-    val hasMoreMarketplaceProducts: Boolean = true,
-    val leaderboard: List<LeaderboardEntry> = RczSeedData.leaderboard,
-    val friends: List<FriendProfile> = RczSeedData.initialFriends,
-    val friendStreaks: List<FriendStreak> = RczSeedData.friendStreaks,
-    val activeBattles: List<QuizBattle> = RczSeedData.activeBattles,
-    val tournaments: List<Tournament> = RczSeedData.initialTournaments,
+    val hasMoreMarketplaceProducts: Boolean = false,
+    val leaderboard: List<LeaderboardEntry> = emptyList(),
+    val friends: List<FriendProfile> = emptyList(),
+    val friendStreaks: List<FriendStreak> = emptyList(),
+    val activeBattles: List<QuizBattle> = emptyList(),
+    val tournaments: List<Tournament> = emptyList(),
     val upcomingCompetition: UpcomingCompetition? = null,
     val badges: List<AchievementBadge> = RczSeedData.badges,
-    val activities: List<ActivityEvent> = RczSeedData.initialActivities,
+    val activities: List<ActivityEvent> = emptyList(),
     val adminSubmissions: List<AdminSubmission> = emptyList(),
-    val notifications: List<AppNotification> = RczSeedData.initialNotifications,
-    val examQuestions: List<ExamQuestion> = RczSeedData.examQuestions,
+    val notifications: List<AppNotification> = emptyList(),
+    val examQuestions: List<ExamQuestion> = emptyList(),
     val activeStudyDeckId: String? = null,
     val activeStudyCards: List<Flashcard> = emptyList(),
     val activeProductDetail: MarketplaceProduct? = null,
@@ -107,7 +116,27 @@ data class RczUiState(
     val paymentMethods: List<PayoutMethod> = emptyList(),
     val withdrawals: List<WithdrawalRecord> = emptyList(),
     val isSubmittingSupport: Boolean = false,
+    // Admin Control Center live collections
+    val adminUsers: List<AdminUserSummary> = emptyList(),
+    val adminWithdrawals: List<AdminWithdrawalItem> = emptyList(),
+    val adminBugReports: List<AdminBugReportItem> = emptyList(),
+    val adminReports: List<AdminReportItem> = emptyList(),
+    val adminOrders: List<AdminOrderSummary> = emptyList(),
+    val isSavingConfig: Boolean = false,
+    val isUploadingBrandImage: Boolean = false,
 )
+
+enum class ActiveDataScope {
+    AUTH_ONLY,
+    HOME,
+    DECKS,
+    MARKETPLACE,
+    COMPETE,
+    PROFILE,
+    MY_LISTINGS,
+    PAYOUTS,
+    ADMIN,
+}
 
 class RczViewModel(
     private val appContext: Context,
@@ -121,13 +150,17 @@ class RczViewModel(
     val uiState: StateFlow<RczUiState> = _uiState.asStateFlow()
 
     private var userListenersJob: Job? = null
+    private var scopeListenersJob: Job? = null
+    private var adminListenersJob: Job? = null
     private var studyCardsListenerJob: Job? = null
     private var submissionsListenerJob: Job? = null
-    private var publicListenersJob: Job? = null
     private var marketplaceSubjectJob: Job? = null
     private var marketplacePageJob: Job? = null
     private var productDetailJob: Job? = null
+    private var appConfigListenerJob: Job? = null
     private var lastObservedUid: String? = null
+    private var activeScope: ActiveDataScope = ActiveDataScope.AUTH_ONLY
+    private var currentAdminStatus: Boolean = false
 
     private var remoteProducts: List<MarketplaceProduct> = emptyList()
     private var remoteFeaturedProducts: List<MarketplaceProduct> = emptyList()
@@ -148,20 +181,38 @@ class RczViewModel(
                 _uiState.update { it.copy(settings = savedSettings) }
             }
         }
+        appConfigListenerJob = viewModelScope.launch {
+            firebaseRepo.observeAppConfig()
+                .catch { e ->
+                    if (e is CancellationException) throw e
+                    Log.w(TAG, "AppConfig listener skipped: ${e.message}")
+                }
+                .collect { config ->
+                    _uiState.update { it.copy(appConfig = config) }
+                }
+        }
         handleAuthStateChanged(auth.currentUser)
         auth.addAuthStateListener(authStateListener)
     }
 
     override fun onCleared() {
         auth.removeAuthStateListener(authStateListener)
+        appConfigListenerJob?.cancel()
         submissionsListenerJob?.cancel()
+        adminListenersJob?.cancel()
         studyCardsListenerJob?.cancel()
         marketplaceSubjectJob?.cancel()
         marketplacePageJob?.cancel()
         productDetailJob?.cancel()
         userListenersJob?.cancel()
-        publicListenersJob?.cancel()
+        scopeListenersJob?.cancel()
         super.onCleared()
+    }
+
+    private fun s(): RczStrings = stringsForLanguage(_uiState.value.settings.languageCode)
+
+    fun clearSuspendedState() {
+        _uiState.update { it.copy(isSuspended = false) }
     }
 
     fun loadStudyCards(deckId: String) {
@@ -210,57 +261,311 @@ class RczViewModel(
         _uiState.update { it.copy(statusMessage = message) }
     }
 
-    private fun startPublicListeners() {
+    fun setActiveDataScope(scope: ActiveDataScope) {
+        if (scope == activeScope && (scope == ActiveDataScope.AUTH_ONLY || scopeListenersJob?.isActive == true)) {
+            return
+        }
+        activeScope = scope
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            cancelScopedJobs()
+            return
+        }
+        attachScopeListeners(uid = uid, isAdmin = currentAdminStatus, scope = scope)
+    }
+
+    private fun cancelScopedJobs() {
+        scopeListenersJob?.cancel()
+        marketplaceSubjectJob?.cancel()
+        marketplacePageJob?.cancel()
+        adminListenersJob?.cancel()
+        submissionsListenerJob?.cancel()
+    }
+
+    private fun attachScopeListeners(
+        uid: String,
+        isAdmin: Boolean,
+        scope: ActiveDataScope,
+    ) {
+        cancelScopedJobs()
+        if (scope == ActiveDataScope.AUTH_ONLY) return
+
+        scopeListenersJob = viewModelScope.launch {
+            when (scope) {
+                ActiveDataScope.HOME -> {
+                    launch { observeUserDecksStream(uid) }
+                    launch { observeStarterCardsStream() }
+                    launch { observeFeaturedProductsStream() }
+                    launch { observeUpcomingCompetitionStream() }
+                }
+                ActiveDataScope.DECKS -> {
+                    launch { observeUserDecksStream(uid) }
+                    launch { observeStarterCardsStream() }
+                }
+                ActiveDataScope.MARKETPLACE -> {
+                    launch { observeFeaturedProductsStream() }
+                    launch {
+                        selectMarketplaceCategory(_uiState.value.selectedMarketplaceCategory)
+                    }
+                }
+                ActiveDataScope.COMPETE -> {
+                    launch { observeTournamentsStream() }
+                    launch { observeLeaderboardStream(uid) }
+                    launch { observeFriendsStream(uid) }
+                    launch { observeBattlesStream(uid) }
+                    launch { observeUserDecksStream(uid) }
+                }
+                ActiveDataScope.PROFILE -> {
+                    launch { observeUserBadgesStream(uid) }
+                    launch { observeSellerBadgeStream(uid) }
+                    launch { observeUserActivitiesStream(uid) }
+                    launch { observeMyListingsStream(uid) }
+                }
+                ActiveDataScope.MY_LISTINGS -> {
+                    launch { observeMyListingsStream(uid) }
+                }
+                ActiveDataScope.PAYOUTS -> {
+                    launch { observePaymentMethodsStream(uid) }
+                    launch { observeWithdrawalsStream(uid) }
+                }
+                ActiveDataScope.ADMIN -> {
+                    if (isAdmin) {
+                        startSubmissionsListener(uid, true)
+                        startAdminListeners()
+                        launch { observeFeaturedProductsStream() }
+                        launch { selectMarketplaceCategory("الكل") }
+                        launch { observeStarterCardsStream() }
+                        launch { observeTournamentsStream() }
+                    }
+                }
+                ActiveDataScope.AUTH_ONLY -> Unit
+            }
+        }
+    }
+
+    private suspend fun observeFeaturedProductsStream() {
+        firebaseRepo.observeFeaturedProducts()
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Featured products listener skipped: ${e.message}")
+            }
+            .collect { featured ->
+                remoteFeaturedProducts = featured
+                refreshMergedCatalog()
+            }
+    }
+
+    private suspend fun observeTournamentsStream() {
+        firebaseRepo.observeTournaments()
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Public tournaments listener skipped: ${e.message}")
+            }
+            .collect { tours ->
+                remoteTournaments = tours
+                refreshMergedTournaments()
+            }
+    }
+
+    private suspend fun observeLeaderboardStream(uid: String) {
+        firebaseRepo.observeDailyLeaderboard(uid)
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "DailyStats leaderboard listener skipped: ${e.message}")
+            }
+            .collect { entries ->
+                val merged = buildMergedLeaderboard(entries, auth.currentUser?.uid)
+                _uiState.update { it.copy(leaderboard = merged) }
+            }
+    }
+
+    private suspend fun observeUpcomingCompetitionStream() {
+        firebaseRepo.observeNextUpcomingCompetition()
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Upcoming competition listener skipped: ${e.message}")
+            }
+            .collect { comp ->
+                _uiState.update { it.copy(upcomingCompetition = comp) }
+            }
+    }
+
+    private suspend fun observeStarterCardsStream() {
+        firebaseRepo.observeStarterCards()
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Starter cards listener skipped: ${e.message}")
+            }
+            .collect { cards ->
+                _uiState.update { it.copy(starterCards = cards) }
+            }
+    }
+
+    private suspend fun observeUserDecksStream(uid: String) {
+        firebaseRepo.observeUserDecks(uid)
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "User decks listener stopped: ${e.message}")
+            }
+            .collect { remoteDecks ->
+                _uiState.update { it.copy(decks = remoteDecks) }
+            }
+    }
+
+    private suspend fun observeUserActivitiesStream(uid: String) {
+        firebaseRepo.observeUserActivities(uid)
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "User activities listener stopped: ${e.message}")
+            }
+            .collect { remoteActivities ->
+                _uiState.update { it.copy(activities = remoteActivities) }
+            }
+    }
+
+    private suspend fun observeUserBadgesStream(uid: String) {
+        firebaseRepo.observeUserBadges(uid)
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "User badges listener stopped: ${e.message}")
+            }
+            .collect { remoteBadges ->
+                _uiState.update { it.copy(badges = remoteBadges) }
+            }
+    }
+
+    private suspend fun observeSellerBadgeStream(uid: String) {
+        firebaseRepo.observeSellerBadge(uid)
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Seller badge listener stopped: ${e.message}")
+            }
+            .collect { badge ->
+                _uiState.update { cur ->
+                    cur.copy(profile = cur.profile.copy(sellerBadge = badge))
+                }
+            }
+    }
+
+    private suspend fun observeMyListingsStream(uid: String) {
+        firebaseRepo.observeMySellerListings(uid)
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "My seller listings listener stopped: ${e.message}")
+            }
+            .collect { listings ->
+                _uiState.update { it.copy(myListings = listings) }
+            }
+    }
+
+    private suspend fun observeFriendsStream(uid: String) {
+        firebaseRepo.observeFriends(uid)
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Friends listener stopped: ${e.message}")
+            }
+            .collect { remoteFriends ->
+                _uiState.update { cur ->
+                    val friendEntries = remoteFriends.take(5).map { f ->
+                        FriendStreak(
+                            name = f.name.split(" ").firstOrNull() ?: f.name,
+                            avatarUrl = f.avatarUrl,
+                            daysLabel = "${f.streakDays} ${s().daysUnit}",
+                        )
+                    }
+                    cur.copy(
+                        friends = remoteFriends,
+                        friendStreaks = friendEntries,
+                    )
+                }
+            }
+    }
+
+    private suspend fun observeBattlesStream(uid: String) {
+        firebaseRepo.observeUserBattles(uid)
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Battles listener stopped: ${e.message}")
+            }
+            .collect { remoteBattles ->
+                _uiState.update { it.copy(activeBattles = remoteBattles.distinctBy { b -> b.id }) }
+            }
+    }
+
+    private suspend fun observePaymentMethodsStream(uid: String) {
+        firebaseRepo.observePaymentMethods(uid)
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Payment methods listener stopped: ${e.message}")
+            }
+            .collect { methods ->
+                _uiState.update { it.copy(paymentMethods = methods) }
+            }
+    }
+
+    private suspend fun observeWithdrawalsStream(uid: String) {
+        firebaseRepo.observeMyWithdrawals(uid)
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Withdrawals listener stopped: ${e.message}")
+            }
+            .collect { list ->
+                _uiState.update { it.copy(withdrawals = list) }
+            }
+    }
+
+    private fun startAdminListeners() {
         if (auth.currentUser == null) return
-        publicListenersJob?.cancel()
-        publicListenersJob = viewModelScope.launch {
+        adminListenersJob?.cancel()
+        adminListenersJob = viewModelScope.launch {
             launch {
-                firebaseRepo.observeFeaturedProducts()
+                firebaseRepo.observeAllUsers()
                     .catch { e ->
                         if (e is CancellationException) throw e
-                        Log.w(TAG, "Featured products listener skipped: ${e.message}")
+                        Log.w(TAG, "Admin users listener skipped: ${e.message}")
                     }
-                    .collect { featured ->
-                        remoteFeaturedProducts = featured
-                        refreshMergedCatalog()
+                    .collect { list ->
+                        _uiState.update { it.copy(adminUsers = list) }
                     }
             }
             launch {
-                selectMarketplaceCategory(_uiState.value.selectedMarketplaceCategory)
-            }
-            launch {
-                firebaseRepo.observeTournaments()
+                firebaseRepo.observeAllWithdrawals()
                     .catch { e ->
                         if (e is CancellationException) throw e
-                        Log.w(TAG, "Public tournaments listener skipped: ${e.message}")
+                        Log.w(TAG, "Admin withdrawals listener skipped: ${e.message}")
                     }
-                    .collect { tours ->
-                        remoteTournaments = tours
-                        refreshMergedTournaments()
+                    .collect { list ->
+                        _uiState.update { it.copy(adminWithdrawals = list) }
                     }
             }
             launch {
-                firebaseRepo.observeDailyLeaderboard(auth.currentUser?.uid)
+                firebaseRepo.observeAllBugReports()
                     .catch { e ->
                         if (e is CancellationException) throw e
-                        Log.w(TAG, "DailyStats leaderboard listener skipped: ${e.message}")
+                        Log.w(TAG, "Admin bug reports listener skipped: ${e.message}")
                     }
-                    .collect { entries ->
-                        if (entries.isNotEmpty()) {
-                            val uid = auth.currentUser?.uid
-                            val merged = buildMergedLeaderboard(entries, uid)
-                            _uiState.update { it.copy(leaderboard = merged) }
-                        }
+                    .collect { list ->
+                        _uiState.update { it.copy(adminBugReports = list) }
                     }
             }
             launch {
-                firebaseRepo.observeNextUpcomingCompetition()
+                firebaseRepo.observeAdminReports()
                     .catch { e ->
                         if (e is CancellationException) throw e
-                        Log.w(TAG, "Upcoming competition listener skipped: ${e.message}")
+                        Log.w(TAG, "Admin reports listener skipped: ${e.message}")
                     }
-                    .collect { comp ->
-                        _uiState.update { it.copy(upcomingCompetition = comp) }
+                    .collect { list ->
+                        _uiState.update { it.copy(adminReports = list) }
+                    }
+            }
+            launch {
+                firebaseRepo.observeAllOrders()
+                    .catch { e ->
+                        if (e is CancellationException) throw e
+                        Log.w(TAG, "Admin orders listener skipped: ${e.message}")
+                    }
+                    .collect { list ->
+                        _uiState.update { it.copy(adminOrders = list) }
                     }
             }
         }
@@ -272,13 +577,11 @@ class RczViewModel(
             return
         }
         lastObservedUid = nextUid
-        submissionsListenerJob?.cancel()
+        cancelScopedJobs()
         userListenersJob?.cancel()
 
         if (user == null) {
-            publicListenersJob?.cancel()
-            marketplaceSubjectJob?.cancel()
-            marketplacePageJob?.cancel()
+            currentAdminStatus = false
             productDetailJob?.cancel()
             remoteProducts = emptyList()
             remoteFeaturedProducts = emptyList()
@@ -294,22 +597,30 @@ class RczViewModel(
                     firebaseUid = null,
                     isAdmin = false,
                     aiGeneratingDeck = false,
-                    profile = RczSeedData.initialProfile.copy(
-                        firstName = "طالب",
-                        fullName = "حساب زائر (Free)",
-                        email = "",
-                        isPremium = false,
-                    ),
-                    decks = RczSeedData.initialDecks,
-                    friends = RczSeedData.initialFriends,
-                    friendStreaks = RczSeedData.friendStreaks,
-                    activeBattles = RczSeedData.activeBattles,
-                    activities = RczSeedData.initialActivities,
+                    profile = UserProfile(),
+                    decks = emptyList(),
+                    products = emptyList(),
+                    featuredProducts = emptyList(),
+                    leaderboard = emptyList(),
+                    friends = emptyList(),
+                    friendStreaks = emptyList(),
+                    activeBattles = emptyList(),
+                    tournaments = emptyList(),
+                    upcomingCompetition = null,
+                    starterCards = emptyList(),
+                    activities = emptyList(),
                     badges = RczSeedData.badges,
+                    notifications = emptyList(),
+                    examQuestions = emptyList(),
                     adminSubmissions = emptyList(),
                     myListings = emptyList(),
                     paymentMethods = emptyList(),
                     withdrawals = emptyList(),
+                    adminUsers = emptyList(),
+                    adminWithdrawals = emptyList(),
+                    adminBugReports = emptyList(),
+                    adminReports = emptyList(),
+                    adminOrders = emptyList(),
                     isUploadingAvatar = false,
                     deletingListingId = null,
                     isSubmittingSupport = false,
@@ -317,39 +628,39 @@ class RczViewModel(
                     rejectedQueueCount = 0,
                 )
             }
-            refreshMergedCatalog()
-            refreshMergedTournaments()
             return
         }
 
         val uid = user.uid
         var adminStatus = firebaseRepo.isAdminUser(user)
+        currentAdminStatus = adminStatus
         val initialDisplayName = user.displayName?.trim()?.ifBlank { null }
-            ?: RczSeedData.initialProfile.fullName
+            ?: user.email?.substringBefore("@")?.trim()?.ifBlank { null }
+            ?: ""
         val initialFirstName = initialDisplayName.split(" ").firstOrNull()?.ifBlank { null }
-            ?: RczSeedData.initialProfile.firstName
+            ?: initialDisplayName
 
         _uiState.update { state ->
             state.copy(
                 isSignedIn = true,
+                isSuspended = false,
                 firebaseUid = uid,
                 isAdmin = adminStatus,
                 profile = state.profile.copy(
                     firstName = initialFirstName,
                     fullName = initialDisplayName,
                     email = user.email.orEmpty(),
-                    avatarUrl = user.photoUrl?.toString() ?: state.profile.avatarUrl,
+                    avatarUrl = user.photoUrl?.toString().orEmpty(),
+                    dailyGoal = state.appConfig.defaultDailyGoal,
                 ),
             )
         }
 
-        startPublicListeners()
-        startSubmissionsListener(uid, adminStatus)
-
+        // Only keep the 2 essential identity listeners globally; tab/route streams attach lazily on navigation.
         userListenersJob = viewModelScope.launch {
-            firebaseRepo.ensureUserProfileAndSeedIfNeeded(user)
+            firebaseRepo.ensureUserProfileAndSeedIfNeeded(user, _uiState.value.appConfig)
                 .onFailure { err ->
-                    Log.w(TAG, "Profile seed check warning: ${err.message}")
+                    Log.w(TAG, "Profile ensure warning: ${err.message}")
                 }
 
             launch {
@@ -360,13 +671,26 @@ class RczViewModel(
                     }
                     .collect { snapshot ->
                         if (snapshot != null) {
+                            if (snapshot.suspended && !firebaseRepo.isAdminUser(user)) {
+                                _uiState.update {
+                                    it.copy(
+                                        isSuspended = true,
+                                        errorMessage = s().userDisabledError,
+                                    )
+                                }
+                                auth.signOut()
+                                return@collect
+                            }
                             bookmarkedIds = bookmarkedIds + snapshot.bookmarkedProductIds
                             purchasedIds = snapshot.purchasedProductIds
                             joinedTournamentIds = snapshot.joinedCompetitionIds
                             val nextAdmin = firebaseRepo.isAdminUser(user) || snapshot.role == "admin"
                             if (nextAdmin != adminStatus) {
                                 adminStatus = nextAdmin
-                                startSubmissionsListener(uid, adminStatus)
+                                currentAdminStatus = nextAdmin
+                                if (activeScope == ActiveDataScope.ADMIN) {
+                                    attachScopeListeners(uid, adminStatus, ActiveDataScope.ADMIN)
+                                }
                             }
                             _uiState.update {
                                 it.copy(
@@ -374,8 +698,12 @@ class RczViewModel(
                                     isAdmin = nextAdmin,
                                 )
                             }
-                            refreshMergedCatalog()
-                            refreshMergedTournaments()
+                            if (remoteProducts.isNotEmpty() || remoteFeaturedProducts.isNotEmpty() || pagedRemoteProducts.isNotEmpty()) {
+                                refreshMergedCatalog()
+                            }
+                            if (remoteTournaments.isNotEmpty()) {
+                                refreshMergedTournaments()
+                            }
                         }
                     }
             }
@@ -389,134 +717,15 @@ class RczViewModel(
                     .collect { subcollectionIds ->
                         if (subcollectionIds != bookmarkedIds) {
                             bookmarkedIds = subcollectionIds
-                            refreshMergedCatalog()
-                        }
-                    }
-            }
-
-            launch {
-                firebaseRepo.observeUserDecks(uid)
-                    .catch { e ->
-                        if (e is CancellationException) throw e
-                        Log.w(TAG, "User decks listener stopped: ${e.message}")
-                    }
-                    .collect { remoteDecks ->
-                        _uiState.update { it.copy(decks = remoteDecks) }
-                    }
-            }
-
-            launch {
-                firebaseRepo.observeUserActivities(uid)
-                    .catch { e ->
-                        if (e is CancellationException) throw e
-                        Log.w(TAG, "User activities listener stopped: ${e.message}")
-                    }
-                    .collect { remoteActivities ->
-                        _uiState.update { it.copy(activities = remoteActivities) }
-                    }
-            }
-
-            launch {
-                firebaseRepo.observeUserBadges(uid)
-                    .catch { e ->
-                        if (e is CancellationException) throw e
-                        Log.w(TAG, "User badges listener stopped: ${e.message}")
-                    }
-                    .collect { remoteBadges ->
-                        _uiState.update { it.copy(badges = remoteBadges) }
-                    }
-            }
-
-            launch {
-                firebaseRepo.observeSellerBadge(uid)
-                    .catch { e ->
-                        if (e is CancellationException) throw e
-                        Log.w(TAG, "Seller badge listener stopped: ${e.message}")
-                    }
-                    .collect { badge ->
-                        _uiState.update { cur ->
-                            cur.copy(profile = cur.profile.copy(sellerBadge = badge))
-                        }
-                    }
-            }
-
-            launch {
-                firebaseRepo.observeMySellerListings(uid)
-                    .catch { e ->
-                        if (e is CancellationException) throw e
-                        Log.w(TAG, "My seller listings listener stopped: ${e.message}")
-                    }
-                    .collect { listings ->
-                        _uiState.update { it.copy(myListings = listings) }
-                    }
-            }
-
-            launch {
-                firebaseRepo.observeFriends(uid)
-                    .catch { e ->
-                        if (e is CancellationException) throw e
-                        Log.w(TAG, "Friends listener stopped: ${e.message}")
-                    }
-                    .collect { remoteFriends ->
-                        val resolvedFriends = remoteFriends.ifEmpty { RczSeedData.initialFriends }
-                        _uiState.update { cur ->
-                            val myStreak = cur.profile.currentStreakDays
-                            val myEntry = FriendStreak(
-                                name = cur.profile.firstName,
-                                avatarUrl = cur.profile.avatarUrl,
-                                daysLabel = "$myStreak أيام",
-                                isCurrentUser = true,
-                            )
-                            val friendEntries = resolvedFriends.take(2).map { f ->
-                                FriendStreak(
-                                    name = f.name.split(" ").firstOrNull() ?: f.name,
-                                    avatarUrl = f.avatarUrl,
-                                    daysLabel = "${f.streakDays} يوم",
-                                )
+                            if (remoteProducts.isNotEmpty() || remoteFeaturedProducts.isNotEmpty() || pagedRemoteProducts.isNotEmpty()) {
+                                refreshMergedCatalog()
                             }
-                            cur.copy(
-                                friends = resolvedFriends,
-                                friendStreaks = friendEntries + myEntry,
-                            )
                         }
-                    }
-            }
-
-            launch {
-                firebaseRepo.observeUserBattles(uid)
-                    .catch { e ->
-                        if (e is CancellationException) throw e
-                        Log.w(TAG, "Battles listener stopped: ${e.message}")
-                    }
-                    .collect { remoteBattles ->
-                        val merged = (remoteBattles + RczSeedData.activeBattles)
-                            .distinctBy { it.id }
-                        _uiState.update { it.copy(activeBattles = merged) }
-                    }
-            }
-
-            launch {
-                firebaseRepo.observePaymentMethods(uid)
-                    .catch { e ->
-                        if (e is CancellationException) throw e
-                        Log.w(TAG, "Payment methods listener stopped: ${e.message}")
-                    }
-                    .collect { methods ->
-                        _uiState.update { it.copy(paymentMethods = methods) }
-                    }
-            }
-
-            launch {
-                firebaseRepo.observeMyWithdrawals(uid)
-                    .catch { e ->
-                        if (e is CancellationException) throw e
-                        Log.w(TAG, "Withdrawals listener stopped: ${e.message}")
-                    }
-                    .collect { list ->
-                        _uiState.update { it.copy(withdrawals = list) }
                     }
             }
         }
+
+        attachScopeListeners(uid, adminStatus, activeScope)
     }
 
     private fun startSubmissionsListener(uid: String, isAdmin: Boolean) {
@@ -617,14 +826,8 @@ class RczViewModel(
     }
 
     private fun refreshMergedCatalog() {
-        val activeCategory = _uiState.value.selectedMarketplaceCategory
         val mergedById = LinkedHashMap<String, MarketplaceProduct>()
         (remoteProducts + pagedRemoteProducts).forEach { mergedById[it.id] = it }
-        RczSeedData.initialProducts.forEach { seed ->
-            if (activeCategory == "الكل" || seed.subject == activeCategory) {
-                mergedById.putIfAbsent(seed.id, seed)
-            }
-        }
         val finalProducts = mergedById.values
             .map { prod ->
                 prod.copy(
@@ -637,12 +840,8 @@ class RczViewModel(
                     .thenByDescending { it.reviewCount },
             )
 
-        val featuredMap = LinkedHashMap<String, MarketplaceProduct>()
-        remoteFeaturedProducts.forEach { featuredMap[it.id] = it }
-        RczSeedData.initialProducts.forEach { seed ->
-            featuredMap.putIfAbsent(seed.id, seed)
-        }
-        val finalFeatured = featuredMap.values
+        val finalFeatured = remoteFeaturedProducts
+            .distinctBy { it.id }
             .map { prod ->
                 prod.copy(
                     isBookmarked = prod.id in bookmarkedIds,
@@ -674,7 +873,6 @@ class RczViewModel(
         productDetailJob?.cancel()
         val cached = _uiState.value.products.find { it.id == productId }
             ?: _uiState.value.featuredProducts.find { it.id == productId }
-            ?: RczSeedData.initialProducts.find { it.id == productId }
         val hydratedCached = cached?.copy(
             isBookmarked = cached.id in bookmarkedIds,
             isPurchased = cached.id in purchasedIds,
@@ -734,14 +932,9 @@ class RczViewModel(
     }
 
     private fun refreshMergedTournaments() {
-        val mergedById = LinkedHashMap<String, Tournament>()
-        remoteTournaments.forEach { mergedById[it.id] = it }
-        RczSeedData.initialTournaments.forEach { seed ->
-            mergedById.putIfAbsent(seed.id, seed)
-        }
-        val finalTournaments = mergedById.values.map { tour ->
-            tour.copy(joined = tour.id in joinedTournamentIds)
-        }
+        val finalTournaments = remoteTournaments
+            .distinctBy { it.id }
+            .map { tour -> tour.copy(joined = tour.id in joinedTournamentIds) }
         _uiState.update { it.copy(tournaments = finalTournaments) }
     }
 
@@ -749,14 +942,7 @@ class RczViewModel(
         remote: List<LeaderboardEntry>,
         currentUid: String?,
     ): List<LeaderboardEntry> {
-        val combined = ArrayList<LeaderboardEntry>(remote.size + RczSeedData.leaderboard.size)
-        combined.addAll(remote)
-        RczSeedData.leaderboard.forEach { seed ->
-            if (!seed.isCurrentUser && combined.none { it.name == seed.name }) {
-                combined.add(seed)
-            }
-        }
-        return combined
+        return remote
             .sortedByDescending { it.points }
             .take(10)
             .mapIndexed { index, entry ->
@@ -771,6 +957,12 @@ class RczViewModel(
         val next = !_uiState.value.settings.isDarkTheme
         _uiState.update { it.copy(settings = it.settings.copy(isDarkTheme = next)) }
         viewModelScope.launch { prefs.setDarkTheme(next) }
+    }
+
+    fun setLanguageCode(code: String) {
+        val normalized = if (code == "en") "en" else "ar"
+        _uiState.update { it.copy(settings = it.settings.copy(languageCode = normalized)) }
+        viewModelScope.launch { prefs.setLanguageCode(normalized) }
     }
 
     fun setFontSizeStep(step: Int) {
@@ -838,14 +1030,14 @@ class RczViewModel(
         val uid = auth.currentUser?.uid ?: return
         viewModelScope.launch {
             firebaseRepo.updateProfileName(uid, cleanName)
-                .onFailure { e -> reportError(e.message ?: "تعذر تحديث الاسم.") }
+                .onFailure { e -> reportError(e.message ?: s().mustSignInFirst) }
         }
     }
 
     fun uploadProfileAvatar(uri: Uri) {
         val uid = auth.currentUser?.uid
         if (uid.isNullOrBlank()) {
-            reportError("سجل الدخول بحساب Google أولاً لتغيير الصورة الشخصية.")
+            reportError(s().mustSignInFirst)
             return
         }
         _uiState.update { it.copy(isUploadingAvatar = true) }
@@ -858,11 +1050,11 @@ class RczViewModel(
                             profile = cur.profile.copy(avatarUrl = downloadUrl),
                         )
                     }
-                    reportStatus("تم تحديث الصورة الشخصية بنجاح")
+                    reportStatus(s().userUpdatedMsg)
                 }
                 .onFailure { e ->
                     _uiState.update { it.copy(isUploadingAvatar = false) }
-                    reportError(e.message ?: "تعذر رفع الصورة الشخصية.")
+                    reportError(e.message ?: "Upload failed.")
                 }
         }
     }
@@ -870,7 +1062,7 @@ class RczViewModel(
     fun deleteMyListing(productId: String) {
         val uid = auth.currentUser?.uid
         if (uid.isNullOrBlank()) {
-            reportError("سجل الدخول بحساب Google أولاً.")
+            reportError(s().mustSignInFirst)
             return
         }
         _uiState.update { it.copy(deletingListingId = productId) }
@@ -883,11 +1075,10 @@ class RczViewModel(
                             myListings = cur.myListings.filterNot { it.id == productId },
                         )
                     }
-                    reportStatus("تم حذف المنتج بنجاح")
                 }
                 .onFailure { e ->
                     _uiState.update { it.copy(deletingListingId = null) }
-                    reportError(e.message ?: "تعذر حذف المنتج.")
+                    reportError(e.message ?: "Failed to delete listing.")
                 }
         }
     }
@@ -900,7 +1091,7 @@ class RczViewModel(
         fullName: String,
         email: String,
     ): Result<Unit> =
-        firebaseRepo.createRegisteredUserProfile(uid, fullName, email)
+        firebaseRepo.createRegisteredUserProfile(uid, fullName, email, _uiState.value.appConfig)
 
     fun setPremium(
         isPremium: Boolean,
@@ -909,7 +1100,7 @@ class RczViewModel(
     ) {
         val uid = auth.currentUser?.uid
         if (uid == null) {
-            reportError("يجب تسجيل الدخول بحساب Google لتفعيل باقة RCZ Premium.")
+            reportError(s().mustSignInFirst)
             onComplete(false)
             return
         }
@@ -926,12 +1117,12 @@ class RczViewModel(
             firebaseRepo.updatePlan(uid, isPremium, safeCycle)
                 .onSuccess {
                     if (isPremium) {
-                        reportStatus("تم تفعيل RCZ Premium بنجاح")
+                        reportStatus(s().premiumActivatedMsg)
                     }
                     onComplete(true)
                 }
                 .onFailure { e ->
-                    reportError(e.message ?: "تعذر حفظ اشتراك Premium في السحابة.")
+                    reportError(e.message ?: "Failed to save subscription.")
                     onComplete(false)
                 }
         }
@@ -939,9 +1130,13 @@ class RczViewModel(
 
     fun joinTournament(tournamentId: String) {
         val state = _uiState.value
+        if (!state.appConfig.competitionsEnabled) {
+            reportError(s().competitionsDisabledMsg)
+            return
+        }
         val uid = auth.currentUser?.uid
         if (uid == null || !state.profile.isPremium) {
-            reportError("الانضمام للبطولات متاح لمشتركي RCZ Premium فقط.")
+            reportError(s().premiumFeatureTitle)
             return
         }
         if (tournamentId in joinedTournamentIds) return
@@ -950,8 +1145,8 @@ class RczViewModel(
         joinedTournamentIds = updatedJoined
         val act = ActivityEvent(
             id = "act-${System.currentTimeMillis()}",
-            description = "انضممت إلى ${tour.title}",
-            timeLabel = "الآن",
+            description = if (s().isArabic) "انضممت إلى ${tour.title}" else "Joined ${tour.title}",
+            timeLabel = s().justNow,
         )
         _uiState.update { cur ->
             cur.copy(
@@ -967,7 +1162,7 @@ class RczViewModel(
         }
         viewModelScope.launch {
             firebaseRepo.joinTournament(uid, tournamentId, updatedJoined.toList(), act)
-                .onFailure { e -> reportError(e.message ?: "تعذر تسجيل الانضمام للبطولة.") }
+                .onFailure { e -> reportError(e.message ?: "Failed to join tournament.") }
         }
     }
 
@@ -977,15 +1172,19 @@ class RczViewModel(
         durationMinutes: Int,
     ): Boolean {
         val state = _uiState.value
+        if (!state.appConfig.competitionsEnabled) {
+            reportError(s().competitionsDisabledMsg)
+            return false
+        }
         val uid = auth.currentUser?.uid
         if (uid == null || !state.profile.isPremium) {
-            reportError("تحديات 1v1 متاحة لمشتركي RCZ Premium فقط.")
+            reportError(s().premiumFeatureTitle)
             return false
         }
         val deck = state.decks.find { it.id == deckId } ?: state.decks.firstOrNull()
         val resolvedDeckId = deck?.id ?: deckId.ifBlank { "default" }
-        val resolvedDeckTitle = deck?.title ?: "اختبار سريع"
-        val resolvedSubject = deck?.subject ?: "عام"
+        val resolvedDeckTitle = deck?.title ?: if (s().isArabic) "اختبار سريع" else "Quick Quiz"
+        val resolvedSubject = deck?.subject ?: if (s().isArabic) "عام" else "General"
         val now = System.currentTimeMillis()
         val newBattle = QuizBattle(
             id = "battle-$now",
@@ -1000,19 +1199,23 @@ class RczViewModel(
         )
         val act = ActivityEvent(
             id = "act-battle-$now",
-            description = "بدأت تحدي Quiz Battle ضد ${friend.name} في $resolvedSubject",
-            timeLabel = "الآن",
+            description = if (s().isArabic) {
+                "بدأت تحدي Quiz Battle ضد ${friend.name} في $resolvedSubject"
+            } else {
+                "Started 1v1 Quiz Battle against ${friend.name} ($resolvedSubject)"
+            },
+            timeLabel = s().justNow,
         )
         _uiState.update { cur ->
             cur.copy(
                 activeBattles = listOf(newBattle) + cur.activeBattles,
                 activities = listOf(act) + cur.activities,
-                statusMessage = "تم إرسال التحدي إلى ${friend.name}!",
+                statusMessage = if (s().isArabic) "تم إرسال التحدي إلى ${friend.name}!" else "Challenge sent to ${friend.name}!",
             )
         }
         viewModelScope.launch {
             firebaseRepo.createBattle(uid, newBattle, resolvedDeckTitle)
-                .onFailure { e -> reportError(e.message ?: "تعذر حفظ التحدي في Firestore.") }
+                .onFailure { e -> reportError(e.message ?: "Failed to save battle.") }
             firebaseRepo.addActivity(uid, act)
         }
         return true
@@ -1025,20 +1228,22 @@ class RczViewModel(
         cards: List<Flashcard>,
         onSuccess: (String) -> Unit = {},
     ) {
-        if (!_uiState.value.profile.isPremium && _uiState.value.decks.size >= 3) {
-            reportError("وصلت للحد الأقصى (3 Decks) — ترقي لـ Premium")
+        val stateSnap = _uiState.value
+        val maxDecks = stateSnap.appConfig.freeMaxDecks.coerceAtLeast(1)
+        if (!stateSnap.profile.isPremium && stateSnap.decks.size >= maxDecks) {
+            reportError(s().freeDeckLimitReached)
             return
         }
-        val cleanTitle = title.trim().ifEmpty { "مجموعة جديدة" }
-        val cleanSubject = subject.trim().ifEmpty { "عام" }
+        val cleanTitle = title.trim().ifEmpty { if (s().isArabic) "مجموعة جديدة" else "New Deck" }
+        val cleanSubject = subject.trim().ifEmpty { if (s().isArabic) "عام" else "General" }
         val validCards = cards
             .filter { it.question.isNotBlank() && it.answer.isNotBlank() }
             .ifEmpty {
                 listOf(
                     Flashcard(
                         id = "m-1-${System.currentTimeMillis()}",
-                        question = "سؤال تمهيدي في $cleanTitle",
-                        answer = "أضف أو راجع إجابتك لتثبيت المفهوم الأساسي.",
+                        question = if (s().isArabic) "سؤال تمهيدي في $cleanTitle" else "Starter question in $cleanTitle",
+                        answer = if (s().isArabic) "أضف أو راجع إجابتك لتثبيت المفهوم الأساسي." else "Add or review your answer here.",
                     ),
                 )
             }
@@ -1050,7 +1255,7 @@ class RczViewModel(
             accent = accent,
             totalCards = validCards.size,
             dueToday = validCards.size,
-            lastReviewedLabel = "الآن",
+            lastReviewedLabel = s().justNow,
             progressPercent = 0,
             cards = validCards,
             lastStudiedMillis = now,
@@ -1058,14 +1263,14 @@ class RczViewModel(
         _uiState.update { state ->
             state.copy(
                 decks = listOf(newDeck) + state.decks,
-                statusMessage = "تم إنشاء Deck جديد بنجاح",
+                statusMessage = if (s().isArabic) "تم إنشاء مجموعة جديدة بنجاح" else "Deck created successfully",
             )
         }
         val uid = auth.currentUser?.uid
         if (uid != null) {
             viewModelScope.launch {
                 firebaseRepo.saveDeck(uid, newDeck, aiGenerated = false)
-                    .onFailure { e -> reportError(e.message ?: "تعذر حفظ المجموعة.") }
+                    .onFailure { e -> reportError(e.message ?: "Failed to save deck.") }
             }
         }
         onSuccess(newDeck.id)
@@ -1078,14 +1283,18 @@ class RczViewModel(
         cardCount: Int = 5,
         onSuccess: (String) -> Unit = {},
     ) {
+        if (!_uiState.value.appConfig.aiGeneratorEnabled) {
+            reportError(s().aiFeatureDisabled)
+            return
+        }
         val uid = auth.currentUser?.uid
         if (uid == null || !_uiState.value.profile.isPremium) {
-            reportError("ميزة Premium")
+            reportError(s().premiumFeatureTitle)
             return
         }
         if (_uiState.value.aiGeneratingDeck) return
-        val cleanTitle = topicTitle.trim().ifEmpty { "ملخص الذكاء الاصطناعي" }
-        val cleanSubject = subject.trim().ifEmpty { "عام" }
+        val cleanTitle = topicTitle.trim().ifEmpty { if (s().isArabic) "ملخص الذكاء الاصطناعي" else "AI Deck" }
+        val cleanSubject = subject.trim().ifEmpty { if (s().isArabic) "عام" else "General" }
 
         _uiState.update { it.copy(aiGeneratingDeck = true, errorMessage = null) }
         viewModelScope.launch {
@@ -1100,7 +1309,7 @@ class RczViewModel(
                         accent = DeckAccent.VIOLET,
                         totalCards = generatedCards.size,
                         dueToday = generatedCards.size,
-                        lastReviewedLabel = "الآن",
+                        lastReviewedLabel = s().justNow,
                         progressPercent = 0,
                         cards = generatedCards,
                         lastStudiedMillis = now,
@@ -1111,24 +1320,32 @@ class RczViewModel(
                                 val withoutDup = cur.decks.filterNot { it.id == newDeck.id }
                                 cur.copy(
                                     decks = listOf(newDeck) + withoutDup,
-                                    statusMessage = "تم إنشاء ${generatedCards.size} بطاقة بالذكاء الاصطناعي!",
+                                    statusMessage = if (s().isArabic) {
+                                        "تم إنشاء ${generatedCards.size} بطاقة بالذكاء الاصطناعي!"
+                                    } else {
+                                        "Generated ${generatedCards.size} AI flashcards!"
+                                    },
                                 )
                             }
                             firebaseRepo.addActivity(
                                 uid,
                                 ActivityEvent(
                                     id = "ai-$now",
-                                    description = "أنشأت «${newDeck.title}» بالذكاء الاصطناعي (${generatedCards.size} بطاقات)",
-                                    timeLabel = "الآن",
+                                    description = if (s().isArabic) {
+                                        "أنشأت «${newDeck.title}» بالذكاء الاصطناعي (${generatedCards.size} بطاقات)"
+                                    } else {
+                                        "Generated «${newDeck.title}» with AI (${generatedCards.size} cards)"
+                                    },
+                                    timeLabel = s().justNow,
                                 ),
                             )
                             onSuccess(newDeck.id)
                         }
                         .onFailure { e ->
-                            reportError(e.message ?: "تعذر حفظ المجموعة المولدة في Firestore.")
+                            reportError(e.message ?: "Failed to save AI deck.")
                         }
                 }.onFailure { e ->
-                    reportError(e.message ?: "تعذر توليد البطاقات بالذكاء الاصطناعي.")
+                    reportError(e.message ?: "AI generation failed.")
                 }
             } finally {
                 _uiState.update { it.copy(aiGeneratingDeck = false) }
@@ -1160,7 +1377,7 @@ class RczViewModel(
         val uid = auth.currentUser?.uid ?: return
         viewModelScope.launch {
             firebaseRepo.renameDeck(uid, deckId, trimmed)
-                .onFailure { e -> reportError(e.message ?: "تعذر تعديل اسم المجموعة.") }
+                .onFailure { e -> reportError(e.message ?: "Failed to rename deck.") }
         }
     }
 
@@ -1171,7 +1388,7 @@ class RczViewModel(
         val uid = auth.currentUser?.uid ?: return
         viewModelScope.launch {
             firebaseRepo.deleteDeck(uid, deckId)
-                .onFailure { e -> reportError(e.message ?: "تعذر حذف المجموعة.") }
+                .onFailure { e -> reportError(e.message ?: "Failed to delete deck.") }
         }
     }
 
@@ -1202,7 +1419,7 @@ class RczViewModel(
                     deck.copy(
                         dueToday = nextDue,
                         progressPercent = nextProgress,
-                        lastReviewedLabel = "اليوم",
+                        lastReviewedLabel = s().today,
                         lastStudiedMillis = System.currentTimeMillis(),
                     ).also { updatedTargetDeck = it }
                 } else {
@@ -1245,8 +1462,12 @@ class RczViewModel(
         val unratedDelta = (cardCount - ratedCount).coerceAtLeast(0)
         val act = ActivityEvent(
             id = "act-${System.currentTimeMillis()}",
-            description = "أتممت مراجعة $cardCount بطاقة في $deckTitle ($accuracyPercent%)",
-            timeLabel = "الآن",
+            description = if (s().isArabic) {
+                "أتممت مراجعة $cardCount بطاقة في $deckTitle ($accuracyPercent%)"
+            } else {
+                "Reviewed $cardCount cards in $deckTitle ($accuracyPercent%)"
+            },
+            timeLabel = s().justNow,
         )
         var targetTodayCards = 0
         _uiState.update { state ->
@@ -1292,12 +1513,11 @@ class RczViewModel(
             deck != null && deck.cards.isNotEmpty() -> deck.cards
             else -> emptyList()
         }
-        if (cards.size < 2) return state.examQuestions
+        if (cards.isEmpty()) return emptyList()
 
         val fallbackPool = (
             cards.map { it.answer } +
-                state.decks.flatMap { it.cards }.map { it.answer } +
-                RczSeedData.examQuestions.flatMap { it.options }
+                state.decks.flatMap { it.cards }.map { it.answer }
             ).distinct()
 
         return cards.take(10).mapIndexed { idx, card ->
@@ -1313,7 +1533,10 @@ class RczViewModel(
                 }
             val rawOptions = (listOf(card.answer) + distractors).distinct().take(4).toMutableList()
             while (rawOptions.size < 4) {
-                rawOptions.add("خيار مراجعة ${rawOptions.size + 1}")
+                rawOptions.add(
+                    if (s().isArabic) "خيار مراجعة ${rawOptions.size + 1}"
+                    else "Option ${rawOptions.size + 1}",
+                )
             }
             val targetIdx = kotlin.math.abs(card.id.hashCode() + idx) % 4
             if (targetIdx != 0) {
@@ -1326,7 +1549,7 @@ class RczViewModel(
                 question = card.question,
                 options = rawOptions,
                 correctIndex = targetIdx,
-                topic = deck?.subject?.ifBlank { null } ?: "عام",
+                topic = deck?.subject?.ifBlank { null } ?: if (s().isArabic) "عام" else "General",
                 explanation = card.answer,
             )
         }
@@ -1342,8 +1565,12 @@ class RczViewModel(
         val earnedCoins = if (scorePercent >= 70) 50 else 20
         val act = ActivityEvent(
             id = "exam-${System.currentTimeMillis()}",
-            description = "أنهيت اختبار Exam Mode بنتيجة $scorePercent% (+$earnedCoins Coins)",
-            timeLabel = "الآن",
+            description = if (s().isArabic) {
+                "أنهيت اختبار Exam Mode بنتيجة $scorePercent% (+$earnedCoins Coins)"
+            } else {
+                "Completed Exam Mode with $scorePercent% (+$earnedCoins Coins)"
+            },
+            timeLabel = s().justNow,
         )
         var nextCoins = 0
         var nextWins = 0
@@ -1420,13 +1647,18 @@ class RczViewModel(
         productId: String,
         onPurchaseComplete: (String) -> Unit = {},
     ) {
-        if (_uiState.value.purchaseInProgress) return
-        val target = _uiState.value.activeProductDetail?.takeIf { it.id == productId }
-            ?: _uiState.value.products.find { it.id == productId }
-            ?: _uiState.value.featuredProducts.find { it.id == productId }
+        val stateSnap = _uiState.value
+        if (!stateSnap.appConfig.marketplaceEnabled) {
+            reportError(s().marketplaceDisabledMsg)
+            return
+        }
+        if (stateSnap.purchaseInProgress) return
+        val target = stateSnap.activeProductDetail?.takeIf { it.id == productId }
+            ?: stateSnap.products.find { it.id == productId }
+            ?: stateSnap.featuredProducts.find { it.id == productId }
             ?: return
         if (target.isPurchased) {
-            onPurchaseComplete(_uiState.value.lastPurchasedOrderId ?: "existing-${target.id}")
+            onPurchaseComplete(stateSnap.lastPurchasedOrderId ?: "existing-${target.id}")
             return
         }
         val uid = auth.currentUser?.uid
@@ -1438,19 +1670,23 @@ class RczViewModel(
             title = target.title,
             subject = target.subject,
             accent = DeckAccent.GREEN,
-            totalCards = 12,
-            dueToday = 12,
-            lastReviewedLabel = "تم الشراء الآن",
+            totalCards = 2,
+            dueToday = 2,
+            lastReviewedLabel = s().justNow,
             progressPercent = 0,
             cards = listOf(
-                Flashcard("p1-${target.id}", "المفهوم الأساسي الأول في ${target.title}", target.description, target.coverUrl),
-                Flashcard("p2-${target.id}", "أهم نقاط المراجعة في ${target.subject}", target.moreDescription, target.coverUrl),
+                Flashcard("p1-${target.id}", target.title, target.description, target.coverUrl.ifBlank { null }),
+                Flashcard("p2-${target.id}", target.subject, target.moreDescription.ifBlank { target.description }, target.coverUrl.ifBlank { null }),
             ),
         )
         val act = ActivityEvent(
             id = "buy-${System.currentTimeMillis()}",
-            description = "اشتريت ${target.title} (${target.priceEgp} جنيه)",
-            timeLabel = "الآن",
+            description = if (s().isArabic) {
+                "اشتريت ${target.title} (${target.priceEgp} جنيه)"
+            } else {
+                "Purchased ${target.title} (${target.priceEgp} EGP)"
+            },
+            timeLabel = s().justNow,
         )
         _uiState.update { state ->
             state.copy(
@@ -1469,13 +1705,20 @@ class RczViewModel(
             )
         }
         if (uid == null) {
-            val localOrderId = "ord-local-${target.id}"
-            _uiState.update { it.copy(purchaseInProgress = false, lastPurchasedOrderId = localOrderId) }
-            onPurchaseComplete(localOrderId)
+            reportError(s().mustSignInFirst)
+            _uiState.update { it.copy(purchaseInProgress = false) }
             return
         }
+        val commissionPct = stateSnap.appConfig.commissionPercent
         viewModelScope.launch {
-            firebaseRepo.recordPurchase(uid, target, nextPurchased.toList(), importedDeck, act)
+            firebaseRepo.recordPurchase(
+                userId = uid,
+                product = target,
+                purchasedIds = nextPurchased.toList(),
+                importedDeck = importedDeck,
+                activity = act,
+                commissionPercent = commissionPct,
+            )
                 .onSuccess { orderId ->
                     _uiState.update {
                         it.copy(
@@ -1483,11 +1726,12 @@ class RczViewModel(
                             lastPurchasedOrderId = orderId,
                         )
                     }
+                    reportStatus(s().purchaseCompletedMsg)
                     onPurchaseComplete(orderId)
                 }
                 .onFailure { e ->
                     _uiState.update { it.copy(purchaseInProgress = false) }
-                    reportError(e.message ?: "تعذر مزامنة عملية الشراء.")
+                    reportError(e.message ?: "Purchase failed.")
                 }
         }
     }
@@ -1510,7 +1754,7 @@ class RczViewModel(
     fun uploadMarketplaceCover(uri: Uri) {
         val uid = auth.currentUser?.uid
         if (uid == null) {
-            _uiState.update { it.copy(uploadErrorMessage = "يجب تسجيل الدخول بحساب Google لرفع صورة الغلاف.") }
+            _uiState.update { it.copy(uploadErrorMessage = s().mustSignInFirst) }
             return
         }
         viewModelScope.launch {
@@ -1544,7 +1788,7 @@ class RczViewModel(
                         isUploadingCover = false,
                         uploadCoverProgress = 0f,
                         uploadCoverUrl = null,
-                        uploadErrorMessage = err.message ?: "تعذر رفع صورة الغلاف إلى Firebase Storage.",
+                        uploadErrorMessage = err.message ?: "Cover upload failed.",
                     )
                 }
             }
@@ -1554,7 +1798,7 @@ class RczViewModel(
     fun uploadMarketplaceFile(uri: Uri, fileName: String) {
         val uid = auth.currentUser?.uid
         if (uid == null) {
-            _uiState.update { it.copy(uploadErrorMessage = "يجب تسجيل الدخول بحساب Google لرفع الملف.") }
+            _uiState.update { it.copy(uploadErrorMessage = s().mustSignInFirst) }
             return
         }
         viewModelScope.launch {
@@ -1588,7 +1832,7 @@ class RczViewModel(
                         isUploadingFile = false,
                         uploadFileProgress = 0f,
                         uploadFileUrl = null,
-                        uploadErrorMessage = err.message ?: "تعذر رفع الملف إلى Firebase Storage.",
+                        uploadErrorMessage = err.message ?: "File upload failed.",
                     )
                 }
             }
@@ -1605,36 +1849,44 @@ class RczViewModel(
         fileUrl: String? = _uiState.value.uploadFileUrl,
         onSuccess: () -> Unit = {},
     ) {
-        val uid = auth.currentUser?.uid
-        if (uid == null) {
-            reportError("يجب تسجيل الدخول بحساب Google لرفع المحتوى للمراجعة في المتجر.")
+        if (!_uiState.value.appConfig.marketplaceEnabled) {
+            reportError(s().marketplaceDisabledMsg)
             return
         }
-        val cleanTitle = title.trim().ifEmpty { "ملخص دراسي جديد" }
-        val resolvedCover = coverUrl?.takeIf { it.isNotBlank() } ?: RczImages.MARKET_ANATOMY
+        val uid = auth.currentUser?.uid
+        if (uid == null) {
+            reportError(s().mustSignInFirst)
+            return
+        }
+        val cleanTitle = title.trim().ifEmpty { if (s().isArabic) "ملخص دراسي جديد" else "Study Pack" }
+        val resolvedCover = coverUrl?.takeIf { it.isNotBlank() }.orEmpty()
         val resolvedFile = fileUrl?.takeIf { it.isNotBlank() }.orEmpty()
         val newSubmission = AdminSubmission(
             id = "sub-${System.currentTimeMillis()}",
             title = cleanTitle,
-            meta = "${fileName.ifBlank { "notes.pdf" }} • جاهز للمراجعة",
+            meta = fileName.ifBlank { "notes.pdf" },
             sellerName = _uiState.value.profile.fullName,
             sellerAvatar = _uiState.value.profile.avatarUrl,
-            sellerBadge = SellerBadge.VERIFIED,
+            sellerBadge = _uiState.value.profile.sellerBadge,
             subject = subject,
-            submittedAgo = "الآن",
+            submittedAgo = s().justNow,
             priceEgp = priceEgp,
-            plagiarismPercent = 2,
+            plagiarismPercent = 0,
             similarDetected = false,
             coverUrl = resolvedCover,
             previewHeading = cleanTitle,
-            previewBody = description.trim().ifEmpty { "ملف مراجعة مقدم من الطالب للمتجر." },
+            previewBody = description.trim().ifEmpty { cleanTitle },
             sellerId = uid,
             fileUrl = resolvedFile,
         )
         val act = ActivityEvent(
             id = "up-${System.currentTimeMillis()}",
-            description = "أرسلت «${newSubmission.title}» للمراجعة في المتجر",
-            timeLabel = "الآن",
+            description = if (s().isArabic) {
+                "أرسلت «${newSubmission.title}» للمراجعة في المتجر"
+            } else {
+                "Submitted «${newSubmission.title}» for Marketplace review"
+            },
+            timeLabel = s().justNow,
         )
         _uiState.update { state ->
             state.copy(
@@ -1652,12 +1904,13 @@ class RczViewModel(
                             adminSubmissions = listOf(newSubmission) + state.adminSubmissions,
                             pendingQueueCount = state.pendingQueueCount + 1,
                             activities = listOf(act) + state.activities,
+                            statusMessage = s().uploadSubmittedMsg,
                         )
                     }
                     onSuccess()
                 }
                 .onFailure { e ->
-                    val err = e.message ?: "تعذر رفع الطلب إلى قاعدة البيانات."
+                    val err = e.message ?: "Submit failed."
                     _uiState.update { it.copy(isSubmittingUpload = false, uploadErrorMessage = err) }
                     reportError(err)
                 }
@@ -1665,10 +1918,7 @@ class RczViewModel(
     }
 
     fun approveSubmission(submissionId: String) {
-        if (!_uiState.value.isAdmin) {
-            reportError("صلاحية اعتماد المحتوى متاحة فقط لحساب المشرف (${RczFirebaseRepository.ADMIN_EMAIL}).")
-            return
-        }
+        if (!_uiState.value.isAdmin) return
         val sub = _uiState.value.adminSubmissions.find { it.id == submissionId } ?: return
         if (sub.status != SubmissionStatus.PENDING) return
         val publishedProduct = MarketplaceProduct(
@@ -1677,20 +1927,20 @@ class RczViewModel(
             subject = sub.subject,
             shortSubtitle = sub.previewHeading,
             description = sub.previewBody,
-            moreDescription = "تمت مراجعته واعتماده عبر لوحة إدارة RCZ.",
+            moreDescription = sub.previewBody,
             priceEgp = sub.priceEgp,
             sellerName = sub.sellerName,
             sellerShortName = sub.sellerName,
             sellerAvatar = sub.sellerAvatar,
             sellerBadge = sub.sellerBadge,
-            rating = 5.0,
+            rating = 0.0,
             reviewCount = 0,
             pagesMeta = sub.meta.substringBefore("•").trim(),
             formatMeta = "PDF + Deck",
-            updatedMeta = "منشور الآن",
+            updatedMeta = s().justNow,
             coverUrl = sub.coverUrl,
             isFeatured = false,
-            sellerId = sub.sellerId.ifBlank { "rcz_official" },
+            sellerId = sub.sellerId,
         )
         _uiState.update { state ->
             state.copy(
@@ -1703,15 +1953,12 @@ class RczViewModel(
         }
         viewModelScope.launch {
             firebaseRepo.approveSubmission(submissionId)
-                .onFailure { e -> reportError(e.message ?: "تعذر اعتماد الطلب في Firestore.") }
+                .onFailure { e -> reportError(e.message ?: "Approve failed.") }
         }
     }
 
     fun rejectSubmission(submissionId: String, reason: String) {
-        if (!_uiState.value.isAdmin) {
-            reportError("صلاحية رفض المحتوى متاحة فقط لحساب المشرف (${RczFirebaseRepository.ADMIN_EMAIL}).")
-            return
-        }
+        if (!_uiState.value.isAdmin) return
         val sub = _uiState.value.adminSubmissions.find { it.id == submissionId } ?: return
         if (sub.status != SubmissionStatus.PENDING) return
         _uiState.update { state ->
@@ -1725,7 +1972,7 @@ class RczViewModel(
         }
         viewModelScope.launch {
             firebaseRepo.rejectSubmission(submissionId, reason)
-                .onFailure { e -> reportError(e.message ?: "تعذر رفض الطلب في Firestore.") }
+                .onFailure { e -> reportError(e.message ?: "Reject failed.") }
         }
     }
 
@@ -1743,6 +1990,7 @@ class RczViewModel(
             onBeforeAuthSignOut = {
                 lastObservedUid = null
                 userListenersJob?.cancel()
+                cancelScopedJobs()
             },
             onSignOutComplete = onComplete,
         )
@@ -1751,7 +1999,7 @@ class RczViewModel(
     fun sendPasswordReset(onResult: (Boolean, String) -> Unit) {
         val email = auth.currentUser?.email ?: _uiState.value.profile.email
         if (email.isBlank()) {
-            val msg = "لا يوجد بريد إلكتروني مرتبط بحسابك الحالي. سجل الدخول بحساب Google أولاً."
+            val msg = s().guestNoEmail
             reportError(msg)
             onResult(false, msg)
             return
@@ -1759,12 +2007,12 @@ class RczViewModel(
         viewModelScope.launch {
             firebaseRepo.sendPasswordResetEmail(email)
                 .onSuccess {
-                    val msg = "تم إرسال رابط تغيير كلمة المرور إلى $email"
+                    val msg = s().resetEmailSent
                     reportStatus(msg)
                     onResult(true, msg)
                 }
                 .onFailure { e ->
-                    val msg = e.message ?: "تعذر إرسال رابط إعادة تعيين كلمة المرور."
+                    val msg = e.message ?: "Reset failed."
                     reportError(msg)
                     onResult(false, msg)
                 }
@@ -1781,7 +2029,7 @@ class RczViewModel(
     ) {
         val uid = auth.currentUser?.uid
         if (uid.isNullOrBlank()) {
-            reportError("يجب تسجيل الدخول لحفظ طريقة السحب.")
+            reportError(s().mustSignInFirst)
             onComplete(false)
             return
         }
@@ -1790,12 +2038,12 @@ class RczViewModel(
             firebaseRepo.savePaymentMethod(uid, type, label, accountNumber, holderName, isDefault)
                 .onSuccess {
                     _uiState.update { it.copy(isSubmittingSupport = false) }
-                    reportStatus("تمت إضافة طريقة الدفع بنجاح")
+                    reportStatus(s().paymentMethodSavedMsg)
                     onComplete(true)
                 }
                 .onFailure { e ->
                     _uiState.update { it.copy(isSubmittingSupport = false) }
-                    reportError(e.message ?: "تعذر حفظ طريقة الدفع.")
+                    reportError(e.message ?: "Save failed.")
                     onComplete(false)
                 }
         }
@@ -1805,8 +2053,8 @@ class RczViewModel(
         val uid = auth.currentUser?.uid ?: return
         viewModelScope.launch {
             firebaseRepo.deletePaymentMethod(uid, methodId)
-                .onSuccess { reportStatus("تم حذف طريقة الدفع") }
-                .onFailure { e -> reportError(e.message ?: "تعذر حذف طريقة الدفع.") }
+                .onSuccess { reportStatus(s().paymentMethodDeletedMsg) }
+                .onFailure { e -> reportError(e.message ?: "Delete failed.") }
         }
     }
 
@@ -1815,9 +2063,26 @@ class RczViewModel(
         method: PayoutMethod,
         onComplete: (Boolean) -> Unit = {},
     ) {
+        val stateSnap = _uiState.value
+        if (!stateSnap.appConfig.withdrawalsEnabled) {
+            reportError(s().withdrawalsDisabledMsg)
+            onComplete(false)
+            return
+        }
         val uid = auth.currentUser?.uid
         if (uid.isNullOrBlank()) {
-            reportError("سجل الدخول بحساب Google أولاً لسحب الأرباح.")
+            reportError(s().mustSignInFirst)
+            onComplete(false)
+            return
+        }
+        val minWithdraw = stateSnap.appConfig.minWithdrawalEgp.coerceAtLeast(1)
+        if (amountEgp < minWithdraw) {
+            reportError("${s().minWithdrawHintPrefix} $minWithdraw ${s().currencyEgp}")
+            onComplete(false)
+            return
+        }
+        if (amountEgp > stateSnap.profile.withdrawableEgp) {
+            reportError(s().insufficientBalanceError)
             onComplete(false)
             return
         }
@@ -1829,7 +2094,7 @@ class RczViewModel(
         }
         _uiState.update { it.copy(isSubmittingSupport = true) }
         viewModelScope.launch {
-            firebaseRepo.requestWithdrawal(uid, amountEgp, method.label, masked)
+            firebaseRepo.requestWithdrawal(uid, amountEgp, method.label, masked, minWithdraw)
                 .onSuccess {
                     _uiState.update { cur ->
                         cur.copy(
@@ -1839,12 +2104,12 @@ class RczViewModel(
                             ),
                         )
                     }
-                    reportStatus("تم إرسال طلب سحب $amountEgp جنيه بنجاح")
+                    reportStatus(s().withdrawRequestSentMsg)
                     onComplete(true)
                 }
                 .onFailure { e ->
                     _uiState.update { it.copy(isSubmittingSupport = false) }
-                    reportError(e.message ?: "تعذر تقديم طلب السحب.")
+                    reportError(e.message ?: "Withdrawal failed.")
                     onComplete(false)
                 }
         }
@@ -1860,7 +2125,7 @@ class RczViewModel(
     ) {
         val uid = auth.currentUser?.uid
         if (uid.isNullOrBlank()) {
-            reportError("يجب تسجيل الدخول أولاً لإرسال بلاغ.")
+            reportError(s().mustSignInFirst)
             onComplete(false)
             return
         }
@@ -1869,14 +2134,178 @@ class RczViewModel(
             firebaseRepo.submitBugReport(uid, category, title, description, includeDeviceInfo, deviceInfo)
                 .onSuccess {
                     _uiState.update { it.copy(isSubmittingSupport = false) }
-                    reportStatus("تم إرسال البلاغ بنجاح، شكراً لمساهمتك!")
+                    reportStatus(s().bugReportResolvedMsg)
                     onComplete(true)
                 }
                 .onFailure { e ->
                     _uiState.update { it.copy(isSubmittingSupport = false) }
-                    reportError(e.message ?: "تعذر إرسال البلاغ.")
+                    reportError(e.message ?: "Submit failed.")
                     onComplete(false)
                 }
+        }
+    }
+
+    // =====================================================================
+    // Full Admin Control Center Actions
+    // =====================================================================
+
+    fun saveAppConfig(
+        config: AppGlobalConfig,
+        onComplete: (Boolean) -> Unit = {},
+    ) {
+        if (!_uiState.value.isAdmin) return
+        _uiState.update { it.copy(isSavingConfig = true) }
+        viewModelScope.launch {
+            firebaseRepo.saveAppConfig(config)
+                .onSuccess {
+                    _uiState.update { it.copy(isSavingConfig = false, appConfig = config) }
+                    reportStatus(s().configSavedMsg)
+                    onComplete(true)
+                }
+                .onFailure { e ->
+                    _uiState.update { it.copy(isSavingConfig = false) }
+                    reportError(e.message ?: "Config save failed.")
+                    onComplete(false)
+                }
+        }
+    }
+
+    fun uploadBrandImage(
+        uri: Uri,
+        folder: String = "logo",
+        onUploaded: (String) -> Unit,
+    ) {
+        if (!_uiState.value.isAdmin) return
+        _uiState.update { it.copy(isUploadingBrandImage = true) }
+        viewModelScope.launch {
+            firebaseRepo.uploadAppBrandAsset(uri, folder)
+                .onSuccess { url ->
+                    _uiState.update { it.copy(isUploadingBrandImage = false) }
+                    onUploaded(url)
+                }
+                .onFailure { e ->
+                    _uiState.update { it.copy(isUploadingBrandImage = false) }
+                    reportError(e.message ?: "Image upload failed.")
+                }
+        }
+    }
+
+    fun saveStarterCard(
+        card: StarterCard,
+        onComplete: (Boolean) -> Unit = {},
+    ) {
+        if (!_uiState.value.isAdmin) return
+        viewModelScope.launch {
+            firebaseRepo.saveStarterCard(card)
+                .onSuccess {
+                    reportStatus(s().starterCardSavedMsg)
+                    onComplete(true)
+                }
+                .onFailure { e ->
+                    reportError(e.message ?: "Failed to save starter card.")
+                    onComplete(false)
+                }
+        }
+    }
+
+    fun deleteStarterCard(cardId: String) {
+        if (!_uiState.value.isAdmin) return
+        viewModelScope.launch {
+            firebaseRepo.deleteStarterCard(cardId)
+                .onSuccess { reportStatus(s().starterCardDeletedMsg) }
+                .onFailure { e -> reportError(e.message ?: "Delete failed.") }
+        }
+    }
+
+    fun adminUpdateUser(targetUid: String, updates: Map<String, Any?>) {
+        if (!_uiState.value.isAdmin) return
+        viewModelScope.launch {
+            firebaseRepo.adminUpdateUser(targetUid, updates)
+                .onSuccess { reportStatus(s().userUpdatedMsg) }
+                .onFailure { e -> reportError(e.message ?: "User update failed.") }
+        }
+    }
+
+    fun adminModerateWithdrawal(item: AdminWithdrawalItem, newStatus: String) {
+        if (!_uiState.value.isAdmin) return
+        viewModelScope.launch {
+            firebaseRepo.adminModerateWithdrawal(item.id, item.sellerId, item.amountEgp, newStatus)
+                .onSuccess { reportStatus(s().withdrawalUpdatedMsg) }
+                .onFailure { e -> reportError(e.message ?: "Withdrawal update failed.") }
+        }
+    }
+
+    fun adminCreateCompetition(
+        title: String,
+        type: String,
+        prizeCoins: Int,
+        isPremium: Boolean,
+        durationHours: Int,
+        onComplete: (Boolean) -> Unit = {},
+    ) {
+        if (!_uiState.value.isAdmin) return
+        viewModelScope.launch {
+            firebaseRepo.adminCreateCompetition(title, type, prizeCoins, isPremium, durationHours)
+                .onSuccess {
+                    reportStatus(s().competitionSavedMsg)
+                    onComplete(true)
+                }
+                .onFailure { e ->
+                    reportError(e.message ?: "Competition save failed.")
+                    onComplete(false)
+                }
+        }
+    }
+
+    fun adminDeleteTournament(tournamentId: String) {
+        if (!_uiState.value.isAdmin) return
+        viewModelScope.launch {
+            firebaseRepo.adminDeleteTournament(tournamentId)
+                .onFailure { e -> reportError(e.message ?: "Delete failed.") }
+        }
+    }
+
+    fun adminResolveBugReport(reportId: String, status: String) {
+        if (!_uiState.value.isAdmin) return
+        viewModelScope.launch {
+            firebaseRepo.adminResolveBugReport(reportId, status)
+                .onSuccess { reportStatus(s().bugReportResolvedMsg) }
+                .onFailure { e -> reportError(e.message ?: "Resolve failed.") }
+        }
+    }
+
+    fun adminResolveReport(reportId: String, status: String) {
+        if (!_uiState.value.isAdmin) return
+        viewModelScope.launch {
+            firebaseRepo.adminResolveReport(reportId, status)
+                .onSuccess { reportStatus(s().bugReportResolvedMsg) }
+                .onFailure { e -> reportError(e.message ?: "Resolve failed.") }
+        }
+    }
+
+    fun adminUpdateMarketplaceProduct(
+        productId: String,
+        title: String,
+        subject: String,
+        description: String,
+        priceEgp: Int,
+        featured: Boolean,
+        status: String,
+    ) {
+        if (!_uiState.value.isAdmin) return
+        viewModelScope.launch {
+            firebaseRepo.adminUpdateMarketplaceProduct(productId, title, subject, description, priceEgp, featured, status)
+                .onSuccess { reportStatus(s().userUpdatedMsg) }
+                .onFailure { e -> reportError(e.message ?: "Update failed.") }
+        }
+    }
+
+    fun adminDeleteMarketplaceProduct(productId: String) {
+        if (!_uiState.value.isAdmin) return
+        viewModelScope.launch {
+            firebaseRepo.adminDeleteMarketplaceProduct(productId)
+                .onSuccess { reportStatus(s().starterCardDeletedMsg) }
+                .onFailure { e -> reportError(e.message ?: "Delete failed.") }
         }
     }
 
@@ -1890,6 +2319,7 @@ class RczViewModel(
             withContext(NonCancellable) {
                 lastObservedUid = null
                 userListenersJob?.cancel()
+                cancelScopedJobs()
                 StudyReminderScheduler.cancelDailyReminder(appContext)
                 if (uid != null) {
                     firebaseRepo.deleteAccountData(uid)

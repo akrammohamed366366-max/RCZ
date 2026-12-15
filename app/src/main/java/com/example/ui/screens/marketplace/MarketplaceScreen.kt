@@ -39,7 +39,10 @@ import com.example.model.MarketplaceProduct
 import com.example.model.MarketplaceSortOption
 import com.example.model.SellerBadge
 import com.example.ui.components.RczNetworkImage
+import com.example.ui.components.RczUserAvatar
 import com.example.ui.components.ThemeToggleButton
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.localizeSubject
 import com.example.ui.state.RczUiState
 import com.example.ui.theme.LocalRczColors
 import kotlinx.coroutines.launch
@@ -59,6 +62,7 @@ fun MarketplaceScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val scope = rememberCoroutineScope()
     val gridState = rememberLazyGridState()
 
@@ -138,7 +142,6 @@ fun MarketplaceScreen(
         filtered.ifEmpty { base }.take(10)
     }
 
-    // Pagination: load more on scroll end
     val reachedBottom by remember {
         derivedStateOf {
             val lastVisible = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -165,27 +168,29 @@ fun MarketplaceScreen(
         containerColor = colors.surface,
         contentWindowInsets = WindowInsets(0.dp),
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onOpenUploadSell,
-                containerColor = colors.streakOrange,
-                contentColor = colors.onBrandBlue,
-                shape = RoundedCornerShape(16.dp),
-                icon = {
-                    Icon(
-                        imageVector = Icons.Filled.Sell,
-                        contentDescription = "بيع محتواك",
-                    )
-                },
-                text = {
-                    Text(
-                        text = "بيع محتواك",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    )
-                },
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("sell_content_fab"),
-            )
+            if (state.appConfig.marketplaceEnabled) {
+                ExtendedFloatingActionButton(
+                    onClick = onOpenUploadSell,
+                    containerColor = colors.streakOrange,
+                    contentColor = colors.onBrandBlue,
+                    shape = RoundedCornerShape(16.dp),
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Filled.Sell,
+                            contentDescription = strings.sellYourContent,
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = strings.sellYourContent,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        )
+                    },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("sell_content_fab"),
+                )
+            }
         },
     ) { innerPadding ->
         LazyVerticalGrid(
@@ -208,7 +213,7 @@ fun MarketplaceScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "المتجر",
+                            text = strings.marketplaceTitle,
                             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                             color = colors.onSurface,
                         )
@@ -216,6 +221,22 @@ fun MarketplaceScreen(
                             isDark = state.settings.isDarkTheme,
                             onToggle = onToggleTheme,
                         )
+                    }
+
+                    if (!state.appConfig.marketplaceEnabled) {
+                        Surface(
+                            color = colors.dangerRed.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, colors.dangerRed.copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = strings.marketplaceDisabledMsg,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = colors.dangerRed,
+                                modifier = Modifier.padding(14.dp),
+                            )
+                        }
                     }
 
                     Row(
@@ -228,7 +249,7 @@ fun MarketplaceScreen(
                             onValueChange = { searchQuery = it },
                             placeholder = {
                                 Text(
-                                    text = "ابحث عن ملخصات أو بطاقات...",
+                                    text = strings.searchNotesHint,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colors.onSurfaceMuted,
                                     maxLines = 1,
@@ -238,7 +259,7 @@ fun MarketplaceScreen(
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Filled.Search,
-                                    contentDescription = "بحث",
+                                    contentDescription = strings.searchNotesHint,
                                     tint = colors.onSurfaceMuted,
                                 )
                             },
@@ -247,7 +268,7 @@ fun MarketplaceScreen(
                                     IconButton(onClick = { searchQuery = "" }) {
                                         Icon(
                                             imageVector = Icons.Filled.Close,
-                                            contentDescription = "مسح البحث",
+                                            contentDescription = strings.clear,
                                             tint = colors.onSurfaceMuted,
                                         )
                                     }
@@ -287,7 +308,7 @@ fun MarketplaceScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Filled.Tune,
-                                    contentDescription = "تصفية وترتيب",
+                                    contentDescription = strings.filterAndSort,
                                     tint = colors.onSurfaceMuted,
                                 )
                             }
@@ -300,8 +321,9 @@ fun MarketplaceScreen(
                             .fillMaxWidth()
                             .testTag("marketplace_category_chips"),
                     ) {
-                        items(categories) { category ->
+                        items(categories, key = { it }, contentType = { "cat" }) { category ->
                             val selected = category == selectedCategory
+                            val displayCat = localizeSubject(category, strings.isArabic)
                             Surface(
                                 color = if (selected) colors.brandBlue else colors.surfaceSubtle,
                                 shape = CircleShape,
@@ -317,7 +339,7 @@ fun MarketplaceScreen(
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                                 ) {
                                     Text(
-                                        text = category,
+                                        text = displayCat,
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         ),
@@ -330,50 +352,52 @@ fun MarketplaceScreen(
                 }
             }
 
-            // Featured Section "الأكثر مبيعاً"
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "الأكثر مبيعاً",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = colors.onSurface,
-                        )
-                        TextButton(
-                            onClick = {
-                                onSelectCategory("الكل")
-                                appliedSort = MarketplaceSortOption.BEST_SELLING
-                                scope.launch { gridState.animateScrollToItem(2) }
-                            },
-                            modifier = Modifier.testTag("featured_view_all_button"),
+            // Featured Section (shown only when real featured products exist)
+            if (featuredProducts.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "عرض الكل",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = colors.brandBlue,
+                                text = strings.bestSelling,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = colors.onSurface,
                             )
+                            TextButton(
+                                onClick = {
+                                    onSelectCategory("الكل")
+                                    appliedSort = MarketplaceSortOption.BEST_SELLING
+                                    scope.launch { gridState.animateScrollToItem(2) }
+                                },
+                                modifier = Modifier.testTag("featured_view_all_button"),
+                            ) {
+                                Text(
+                                    text = strings.viewAll,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = colors.brandBlue,
+                                )
+                            }
                         }
-                    }
 
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("featured_products_row"),
-                    ) {
-                        items(featuredProducts, key = { "feat_${it.id}" }) { product ->
-                            MarketplaceProductCard(
-                                product = product,
-                                compact = false,
-                                onClick = { onOpenProduct(product.id) },
-                                modifier = Modifier
-                                    .width(240.dp)
-                                    .testTag("featured_product_${product.id}"),
-                            )
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("featured_products_row"),
+                        ) {
+                            items(featuredProducts, key = { "feat_${it.id}" }, contentType = { "feat" }) { product ->
+                                MarketplaceProductCard(
+                                    product = product,
+                                    compact = false,
+                                    onClick = { onOpenProduct(product.id) },
+                                    modifier = Modifier
+                                        .width(240.dp)
+                                        .testTag("featured_product_${product.id}"),
+                                )
+                            }
                         }
                     }
                 }
@@ -389,12 +413,12 @@ fun MarketplaceScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "كل الملخصات",
+                        text = strings.allNotes,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
                     Text(
-                        text = "${filteredProducts.size} منتج",
+                        text = "${filteredProducts.size} ${strings.productsCountSuffix}",
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceMuted,
                     )
@@ -415,12 +439,12 @@ fun MarketplaceScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                text = "لا توجد ملخصات مطابقة",
+                                text = strings.noMatchingNotes,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.onSurface,
                             )
                             Text(
-                                text = "جرّب تعديل كلمات البحث أو إعادة ضبط الفلاتر.",
+                                text = strings.adjustFiltersHint,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurfaceMuted,
                             )
@@ -434,7 +458,7 @@ fun MarketplaceScreen(
                                     appliedVerifiedOnly = false
                                 },
                             ) {
-                                Text("إعادة ضبط الفلاتر", color = colors.brandBlue)
+                                Text(strings.resetFilters, color = colors.brandBlue)
                             }
                         }
                     }
@@ -443,6 +467,7 @@ fun MarketplaceScreen(
                 items(
                     items = visibleProducts,
                     key = { "grid_${it.id}" },
+                    contentType = { "prod" },
                 ) { product ->
                     MarketplaceProductCard(
                         product = product,
@@ -492,7 +517,7 @@ fun MarketplaceScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "تصفية وترتيب",
+                        text = strings.filterAndSort,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -502,25 +527,25 @@ fun MarketplaceScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Close,
-                            contentDescription = "إغلاق",
+                            contentDescription = strings.close,
                             tint = colors.onSurfaceMuted,
                         )
                     }
                 }
 
-                // Price RangeSlider (min / max)
+                // Price RangeSlider
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "نطاق السعر",
+                            text = strings.priceRange,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = colors.onSurface,
                         )
                         Text(
-                            text = "${draftPriceRange.start.roundToInt()} - ${draftPriceRange.endInclusive.roundToInt()} جنيه",
+                            text = "${draftPriceRange.start.roundToInt()} - ${draftPriceRange.endInclusive.roundToInt()} ${strings.currencyEgp}",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.successGreen,
                         )
@@ -541,7 +566,7 @@ fun MarketplaceScreen(
                 // Subject CheckboxGroup
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "المواد الدراسية",
+                        text = strings.subjectsTitle,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = colors.onSurface,
                     )
@@ -577,7 +602,7 @@ fun MarketplaceScreen(
                                         colors = CheckboxDefaults.colors(checkedColor = colors.brandBlue),
                                     )
                                     Text(
-                                        text = subj,
+                                        text = localizeSubject(subj, strings.isArabic),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = colors.onSurface,
                                         maxLines = 1,
@@ -595,7 +620,7 @@ fun MarketplaceScreen(
                 // Sort RadioGroup
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "ترتيب حسب",
+                        text = strings.sortByTitle,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = colors.onSurface,
                     )
@@ -624,7 +649,7 @@ fun MarketplaceScreen(
                                         colors = RadioButtonDefaults.colors(selectedColor = colors.brandBlue),
                                     )
                                     Text(
-                                        text = option.labelAr,
+                                        text = option.label(strings.isArabic),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = if (selected) colors.onSurface else colors.onSurfaceMuted,
                                     )
@@ -645,7 +670,7 @@ fun MarketplaceScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "البائعون الموثقون (Verified+) فقط",
+                        text = strings.verifiedOnly,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurface,
                     )
@@ -684,7 +709,7 @@ fun MarketplaceScreen(
                             .testTag("clear_filter_button"),
                     ) {
                         Text(
-                            text = "مسح",
+                            text = strings.clear,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.onSurface,
                         )
@@ -709,7 +734,7 @@ fun MarketplaceScreen(
                             .testTag("apply_filter_button"),
                     ) {
                         Text(
-                            text = "تطبيق",
+                            text = strings.apply,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                         )
                     }
@@ -729,6 +754,7 @@ private fun MarketplaceProductCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val subjectTint = subjectAccentColor(product.subject)
     val imageHeight = if (compact) 98.dp else 120.dp
     val contentPadding = if (compact) 10.dp else 12.dp
@@ -759,7 +785,7 @@ private fun MarketplaceProductCard(
                             .padding(8.dp),
                     ) {
                         Text(
-                            text = "مُشترى",
+                            text = strings.purchasedBadge,
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = Color.White,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -772,7 +798,6 @@ private fun MarketplaceProductCard(
                 modifier = Modifier.padding(contentPadding),
                 verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
             ) {
-                // Subject pill + Price ("جنيه {price}" #22C55E bold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -783,7 +808,7 @@ private fun MarketplaceProductCard(
                         shape = CircleShape,
                     ) {
                         Text(
-                            text = product.subject,
+                            text = localizeSubject(product.subject, strings.isArabic),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = subjectTint,
                             maxLines = 1,
@@ -793,7 +818,7 @@ private fun MarketplaceProductCard(
                     }
 
                     Text(
-                        text = "جنيه ${product.priceEgp}",
+                        text = "${product.priceEgp} ${strings.currencyEgp}",
                         style = (if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium)
                             .copy(fontWeight = FontWeight.Bold),
                         color = colors.successGreen,
@@ -801,7 +826,6 @@ private fun MarketplaceProductCard(
                     )
                 }
 
-                // Title text bold
                 Text(
                     text = product.title,
                     style = (if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge)
@@ -815,21 +839,20 @@ private fun MarketplaceProductCard(
                     overflow = TextOverflow.Ellipsis,
                 )
 
-                // Seller row: placeholder avatar + username + badge icon (Verified / Top / Elite)
+                val displaySellerName = (if (compact) product.sellerShortName else product.sellerName)
+                    .ifBlank { "RCZ" }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    RczNetworkImage(
-                        url = product.sellerAvatar,
-                        contentDescription = product.sellerName,
-                        modifier = Modifier
-                            .size(if (compact) 18.dp else 20.dp)
-                            .clip(CircleShape),
+                    RczUserAvatar(
+                        avatarUrl = product.sellerAvatar,
+                        name = displaySellerName,
+                        size = if (compact) 18.dp else 20.dp,
                     )
                     Text(
-                        text = if (compact) product.sellerShortName else product.sellerName,
+                        text = displaySellerName,
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceMuted,
                         maxLines = 1,
@@ -839,14 +862,13 @@ private fun MarketplaceProductCard(
                     SellerBadgeIcon(badge = product.sellerBadge)
                 }
 
-                // Rating row: StarRating + count
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Star,
-                        contentDescription = "تقييم",
+                        contentDescription = null,
                         tint = colors.coinGold,
                         modifier = Modifier.size(14.dp),
                     )

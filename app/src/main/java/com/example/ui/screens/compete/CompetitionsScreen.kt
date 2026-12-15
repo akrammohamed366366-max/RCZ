@@ -22,7 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -33,18 +33,27 @@ import androidx.compose.ui.unit.dp
 import com.example.model.FriendProfile
 import com.example.model.QuizBattle
 import com.example.model.Tournament
-import com.example.ui.components.RczNetworkImage
+import com.example.ui.components.RczUserAvatar
 import com.example.ui.components.ThemeToggleButton
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.RczStrings
+import com.example.ui.i18n.localizeSubject
 import com.example.ui.state.RczUiState
 import com.example.ui.theme.LocalRczColors
 import java.text.NumberFormat
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-private enum class CompeteTab(val label: String, val requiresPremium: Boolean) {
-    DAILY("تحديات يومية", false),
-    BATTLES("مسابقات", true),
-    TOURNAMENTS("بطولات", true),
+private enum class CompeteTab(val requiresPremium: Boolean) {
+    DAILY(false),
+    BATTLES(true),
+    TOURNAMENTS(true);
+
+    fun label(strings: RczStrings): String = when (this) {
+        DAILY -> strings.tabLeaderboard
+        BATTLES -> strings.tabBattles
+        TOURNAMENTS -> strings.tabTournaments
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,6 +68,7 @@ fun CompetitionsScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val numberFormatter = remember { NumberFormat.getNumberInstance(Locale.US) }
     var activeTab by remember { mutableStateOf(CompeteTab.DAILY) }
     var showCreateBattleSheet by remember { mutableStateOf(false) }
@@ -73,17 +83,6 @@ fun CompetitionsScreen(
     }
     var selectedTimerMinutes by remember { mutableIntStateOf(5) }
 
-    // Live 1-second ticker for tournament countdown timers
-    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(activeTab) {
-        if (activeTab == CompeteTab.TOURNAMENTS) {
-            while (true) {
-                nowMillis = System.currentTimeMillis()
-                delay(1000L)
-            }
-        }
-    }
-
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -91,7 +90,6 @@ fun CompetitionsScreen(
             .testTag("competitions_screen"),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header + Material 3 TabRow
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -105,18 +103,34 @@ fun CompetitionsScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "المسابقات",
+                            text = strings.competeTitle,
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             color = colors.onSurface,
                         )
                         Text(
-                            text = "تحدى أصحابك واربح Coins",
+                            text = strings.onboardingSlide2Subtitle,
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceMuted,
                         )
                     }
 
                     ThemeToggleButton(isDark = state.settings.isDarkTheme, onToggle = onToggleTheme)
+                }
+
+                if (!state.appConfig.competitionsEnabled) {
+                    Surface(
+                        color = colors.dangerRed.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, colors.dangerRed.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = strings.competitionsDisabledMsg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.dangerRed,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
                 }
 
                 TabRow(
@@ -144,7 +158,7 @@ fun CompetitionsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     Text(
-                                        text = tab.label,
+                                        text = tab.label(strings),
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         ),
@@ -155,7 +169,7 @@ fun CompetitionsScreen(
                                     if (showLock) {
                                         Icon(
                                             imageVector = Icons.Filled.Lock,
-                                            contentDescription = "ميزة Premium",
+                                            contentDescription = strings.premiumFeatureTitle,
                                             tint = colors.premiumViolet,
                                             modifier = Modifier.size(13.dp),
                                         )
@@ -194,7 +208,6 @@ fun CompetitionsScreen(
                     TournamentsTabContent(
                         tournaments = state.tournaments,
                         isPremiumUnlocked = isPremiumUnlocked,
-                        nowMillis = nowMillis,
                         numberFormatter = numberFormatter,
                         onOpenPremium = onOpenPremium,
                         onJoinTournament = onJoinTournament,
@@ -203,8 +216,7 @@ fun CompetitionsScreen(
             }
         }
 
-        // FAB "تحدي جديد" on Tab 2 when Premium is unlocked
-        if (activeTab == CompeteTab.BATTLES && isPremiumUnlocked) {
+        if (activeTab == CompeteTab.BATTLES && isPremiumUnlocked && state.friends.isNotEmpty() && state.appConfig.competitionsEnabled) {
             ExtendedFloatingActionButton(
                 onClick = { showCreateBattleSheet = true },
                 containerColor = colors.streakOrange,
@@ -217,7 +229,7 @@ fun CompetitionsScreen(
                 },
                 text = {
                     Text(
-                        text = "تحدي جديد",
+                        text = strings.newChallengeButton,
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     )
                 },
@@ -246,29 +258,28 @@ fun CompetitionsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "تحدي جديد",
+                        text = strings.newChallengeButton,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
                     IconButton(onClick = { showCreateBattleSheet = false }) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
-                            contentDescription = "إغلاق",
+                            contentDescription = strings.close,
                             tint = colors.onSurfaceMuted,
                         )
                     }
                 }
 
-                // Pick Deck
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "اختر الـ Deck",
+                        text = strings.myDecksTitle,
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
                     if (state.decks.isEmpty()) {
                         Text(
-                            text = "لا توجد مجموعات متاحة — سيتم استخدام أسئلة عامة.",
+                            text = strings.noDecksYetHome,
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceMuted,
                         )
@@ -299,7 +310,7 @@ fun CompetitionsScreen(
                                             color = colors.onSurface,
                                         )
                                         Text(
-                                            text = deck.subject,
+                                            text = localizeSubject(deck.subject, strings.isArabic),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = colors.onSurfaceMuted,
                                         )
@@ -310,10 +321,9 @@ fun CompetitionsScreen(
                     }
                 }
 
-                // Pick Opponent
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "اختر المنافس",
+                        text = strings.friendActivity,
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -351,10 +361,9 @@ fun CompetitionsScreen(
                     }
                 }
 
-                // Set Timer
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "مدة التحدي",
+                        text = strings.timeMetric,
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -377,7 +386,7 @@ fun CompetitionsScreen(
                                     .clickable { selectedTimerMinutes = mins },
                             ) {
                                 Text(
-                                    text = "$mins دقائق",
+                                    text = if (strings.isArabic) "$mins د" else "${mins}m",
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal,
                                     ),
@@ -409,7 +418,7 @@ fun CompetitionsScreen(
                         .testTag("confirm_new_battle_button"),
                 ) {
                     Text(
-                        text = "ابدأ التحدي",
+                        text = strings.playNow,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     )
                 }
@@ -427,13 +436,13 @@ private fun DailyChallengesTabContent(
     onOpenExamMode: () -> Unit,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        // Leaderboard Card (Top 10 from dailyStats/ orderBy todayCards desc)
         item {
             Surface(
                 color = colors.surfaceSubtle,
@@ -448,96 +457,102 @@ private fun DailyChallengesTabContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        text = "المتصدرين اليوم",
+                        text = strings.leaderboard,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
 
-                    state.leaderboard.take(10).forEach { entry ->
-                        val isTopThree = entry.rank in 1..3
-                        val medalColor = when (entry.rank) {
-                            1 -> colors.coinGold
-                            2 -> colors.onSurfaceMuted
-                            3 -> colors.streakOrange
-                            else -> colors.onSurfaceMuted
-                        }
+                    if (state.leaderboard.isEmpty()) {
+                        Text(
+                            text = strings.noLeaderboardYet,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceMuted,
+                        )
+                    } else {
+                        state.leaderboard.take(10).forEach { entry ->
+                            val isTopThree = entry.rank in 1..3
+                            val medalColor = when (entry.rank) {
+                                1 -> colors.coinGold
+                                2 -> colors.onSurfaceMuted
+                                3 -> colors.streakOrange
+                                else -> colors.onSurfaceMuted
+                            }
 
-                        Surface(
-                            color = if (entry.isCurrentUser) {
-                                colors.brandBlue.copy(alpha = 0.20f)
-                            } else {
-                                Color.Transparent
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            border = if (entry.isCurrentUser) BorderStroke(1.dp, colors.brandBlue) else null,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("leaderboard_row_${entry.rank}"),
-                        ) {
-                            Row(
+                            Surface(
+                                color = if (entry.isCurrentUser) {
+                                    colors.brandBlue.copy(alpha = 0.20f)
+                                } else {
+                                    Color.Transparent
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                border = if (entry.isCurrentUser) BorderStroke(1.dp, colors.brandBlue) else null,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = if (entry.isCurrentUser) 10.dp else 4.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
+                                    .testTag("leaderboard_row_${entry.rank}"),
                             ) {
                                 Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = if (entry.isCurrentUser) 10.dp else 4.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier.weight(1f),
                                 ) {
-                                    if (isTopThree) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                            modifier = Modifier.width(38.dp),
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.EmojiEvents,
-                                                contentDescription = "المركز ${entry.rank}",
-                                                tint = medalColor,
-                                                modifier = Modifier.size(18.dp),
-                                            )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        if (isTopThree) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                                modifier = Modifier.width(38.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.EmojiEvents,
+                                                    contentDescription = "#${entry.rank}",
+                                                    tint = medalColor,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                                Text(
+                                                    text = entry.rank.toString(),
+                                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                                    color = medalColor,
+                                                )
+                                            }
+                                        } else {
                                             Text(
                                                 text = entry.rank.toString(),
-                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                                color = medalColor,
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                                color = if (entry.isCurrentUser) colors.brandBlue else colors.onSurfaceMuted,
+                                                modifier = Modifier.width(38.dp),
+                                                textAlign = TextAlign.Center,
                                             )
                                         }
-                                    } else {
+
+                                        RczUserAvatar(
+                                            avatarUrl = entry.avatarUrl,
+                                            name = entry.name,
+                                            size = 36.dp,
+                                        )
+
                                         Text(
-                                            text = entry.rank.toString(),
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = if (entry.isCurrentUser) colors.brandBlue else colors.onSurfaceMuted,
-                                            modifier = Modifier.width(38.dp),
-                                            textAlign = TextAlign.Center,
+                                            text = entry.name,
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontWeight = if (entry.isCurrentUser) FontWeight.Bold else FontWeight.Normal,
+                                            ),
+                                            color = colors.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
 
-                                    RczNetworkImage(
-                                        url = entry.avatarUrl,
-                                        contentDescription = entry.name,
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(CircleShape),
-                                    )
-
                                     Text(
-                                        text = entry.name,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontWeight = if (entry.isCurrentUser) FontWeight.Bold else FontWeight.Normal,
-                                        ),
-                                        color = colors.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                        text = "${numberFormatter.format(entry.points)} ${strings.cardsCountLabel}",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = if (entry.isCurrentUser) colors.brandBlue else colors.onSurfaceMuted,
                                     )
                                 }
-
-                                Text(
-                                    text = "${numberFormatter.format(entry.points)} بطاقة",
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = if (entry.isCurrentUser) colors.brandBlue else colors.onSurfaceMuted,
-                                )
                             }
                         }
                     }
@@ -545,7 +560,6 @@ private fun DailyChallengesTabContent(
             }
         }
 
-        // Daily Goal Progress Card
         item {
             val reviewed = state.profile.cardsReviewedToday
             val goal = state.profile.dailyGoal.coerceAtLeast(1)
@@ -563,7 +577,7 @@ private fun DailyChallengesTabContent(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "بطاقات راجعتها النهارده: $reviewed / $goal",
+                        text = "${strings.dailyGoalTitle}: $reviewed / $goal",
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -580,58 +594,57 @@ private fun DailyChallengesTabContent(
             }
         }
 
-        // Streak Comparison with Friends
-        item {
-            Surface(
-                color = colors.surfaceSubtle,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, colors.border),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+        if (state.friendStreaks.isNotEmpty()) {
+            item {
+                Surface(
+                    color = colors.surfaceSubtle,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, colors.border),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
-                        text = "مقارنة الـ Streak مع أصحابك",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        color = colors.onSurface,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        state.friendStreaks.forEach { friend ->
-                            Surface(
-                                color = if (friend.isCurrentUser) colors.brandBlue.copy(alpha = 0.12f) else Color.Transparent,
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, if (friend.isCurrentUser) colors.brandBlue else colors.border),
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                        Text(
+                            text = strings.friendActivity,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            color = colors.onSurface,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            state.friendStreaks.forEach { friend ->
+                                Surface(
+                                    color = if (friend.isCurrentUser) colors.brandBlue.copy(alpha = 0.12f) else Color.Transparent,
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, if (friend.isCurrentUser) colors.brandBlue else colors.border),
+                                    modifier = Modifier.weight(1f),
                                 ) {
-                                    RczNetworkImage(
-                                        url = friend.avatarUrl,
-                                        contentDescription = friend.name,
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clip(CircleShape),
-                                    )
-                                    Text(
-                                        text = friend.name,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = colors.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = friend.daysLabel,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = colors.streakOrange,
-                                    )
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        RczUserAvatar(
+                                            avatarUrl = friend.avatarUrl,
+                                            name = friend.name,
+                                            size = 34.dp,
+                                        )
+                                        Text(
+                                            text = friend.name,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = colors.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = friend.daysLabel,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = colors.streakOrange,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -640,7 +653,6 @@ private fun DailyChallengesTabContent(
             }
         }
 
-        // Quick Exam Mode Challenge CTA
         item {
             Button(
                 onClick = onOpenExamMode,
@@ -661,7 +673,7 @@ private fun DailyChallengesTabContent(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "ابدأ تحدي Exam Mode اليومي",
+                    text = strings.examMode,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                 )
             }
@@ -677,16 +689,16 @@ private fun BattlesTabContent(
     onChallengeFriend: (FriendProfile) -> Unit,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (!isPremiumUnlocked) Modifier.blur(8.dp) else Modifier),
+                .alpha(if (!isPremiumUnlocked) 0.35f else 1f),
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // "Quiz Battle" Header Card
             item {
                 Surface(
                     color = colors.surfaceSubtle,
@@ -704,12 +716,12 @@ private fun BattlesTabContent(
                             modifier = Modifier.weight(1f),
                         ) {
                             Text(
-                                text = "Quiz Battle",
+                                text = strings.tabBattles,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = colors.onSurface,
                             )
                             Text(
-                                text = "تحدّى أصدقائك في اختبارات سريعة 1v1 واجمع Coins",
+                                text = strings.onboardingSlide2Subtitle,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.onSurfaceMuted,
                             )
@@ -729,93 +741,125 @@ private fun BattlesTabContent(
                 }
             }
 
-            // Friends list from friendships/{uid} with "تحدى" Button #F97316
             item {
                 Text(
-                    text = "الأصدقاء",
+                    text = strings.friendActivity,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                 )
             }
 
-            items(state.friends, key = { it.id }) { friend ->
-                Surface(
-                    color = colors.surfaceSubtle,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, colors.border),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+            if (state.friends.isEmpty()) {
+                item {
+                    Surface(
+                        color = colors.surfaceSubtle,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, colors.border),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = strings.noFriendsYet,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceMuted,
+                            modifier = Modifier.padding(14.dp),
+                        )
+                    }
+                }
+            } else {
+                items(state.friends, key = { it.id }) { friend ->
+                    Surface(
+                        color = colors.surfaceSubtle,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, colors.border),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
+                            modifier = Modifier.padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f),
                         ) {
-                            RczNetworkImage(
-                                url = friend.avatarUrl,
-                                contentDescription = friend.name,
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape),
-                            )
-                            Column {
-                                Text(
-                                    text = friend.name,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = colors.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                RczUserAvatar(
+                                    avatarUrl = friend.avatarUrl,
+                                    name = friend.name,
+                                    size = 42.dp,
                                 )
+                                Column {
+                                    Text(
+                                        text = friend.name,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = colors.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${strings.streakTitle}: ${friend.streakDays} ${strings.daysUnit}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.onSurfaceMuted,
+                                    )
+                                }
+                            }
+
+                            Button(
+                                onClick = { onChallengeFriend(friend) },
+                                enabled = isPremiumUnlocked && state.appConfig.competitionsEnabled,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.streakOrange,
+                                    contentColor = Color.White,
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("challenge_friend_${friend.id}"),
+                            ) {
                                 Text(
-                                    text = "Streak: ${friend.streakDays} يوم",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.onSurfaceMuted,
+                                    text = strings.playNow,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                 )
                             }
-                        }
-
-                        Button(
-                            onClick = { onChallengeFriend(friend) },
-                            enabled = isPremiumUnlocked,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.streakOrange,
-                                contentColor = Color.White,
-                            ),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 48.dp)
-                                .testTag("challenge_friend_${friend.id}"),
-                        ) {
-                            Text(
-                                text = "تحدى",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                            )
                         }
                     }
                 }
             }
 
-            // Active Battles LazyColumn items
             item {
                 Text(
-                    text = "منافسات نشطة",
+                    text = strings.activeBattlesTitle,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                 )
             }
 
-            items(state.activeBattles, key = { it.id }) { battle ->
-                ActiveBattleCard(battle = battle)
+            if (state.activeBattles.isEmpty()) {
+                item {
+                    Surface(
+                        color = colors.surfaceSubtle,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, colors.border),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = strings.noBattlesYet,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceMuted,
+                            modifier = Modifier.padding(14.dp),
+                        )
+                    }
+                }
+            } else {
+                items(state.activeBattles, key = { it.id }) { battle ->
+                    ActiveBattleCard(battle = battle)
+                }
             }
         }
 
         if (!isPremiumUnlocked) {
             PremiumLockOverlay(
-                description = "افتح تحديات 1v1 المباشرة مع زملائك",
+                description = strings.onboardingSlide2Subtitle,
                 onUpgrade = onOpenPremium,
                 modifier = Modifier.matchParentSize(),
             )
@@ -826,6 +870,7 @@ private fun BattlesTabContent(
 @Composable
 private fun ActiveBattleCard(battle: QuizBattle) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val winning = battle.myScore >= battle.opponentScore
     Surface(
         color = colors.surfaceSubtle,
@@ -845,12 +890,10 @@ private fun ActiveBattleCard(battle: QuizBattle) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f),
             ) {
-                RczNetworkImage(
-                    url = battle.opponentAvatar,
-                    contentDescription = battle.opponentName,
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape),
+                RczUserAvatar(
+                    avatarUrl = battle.opponentAvatar,
+                    name = battle.opponentName,
+                    size = 38.dp,
                 )
                 Column {
                     Text(
@@ -859,7 +902,7 @@ private fun ActiveBattleCard(battle: QuizBattle) {
                         color = colors.onSurface,
                     )
                     Text(
-                        text = "${battle.subject} • ${battle.durationMinutes} دقائق",
+                        text = "${localizeSubject(battle.subject, strings.isArabic)} • ${battle.durationMinutes}m",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceMuted,
                     )
@@ -885,121 +928,127 @@ private fun ActiveBattleCard(battle: QuizBattle) {
 private fun TournamentsTabContent(
     tournaments: List<Tournament>,
     isPremiumUnlocked: Boolean,
-    nowMillis: Long,
     numberFormatter: NumberFormat,
     onOpenPremium: () -> Unit,
     onJoinTournament: (String) -> Unit,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (!isPremiumUnlocked) Modifier.blur(8.dp) else Modifier),
+                .alpha(if (!isPremiumUnlocked) 0.35f else 1f),
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            items(tournaments, key = { it.id }) { tournament ->
-                val countdownStr = remember(tournament.endTimeMillis, nowMillis) {
-                    if (tournament.endTimeMillis > 0L) {
-                        val remainingSec = ((tournament.endTimeMillis - nowMillis) / 1000L).coerceAtLeast(0L)
-                        val hours = remainingSec / 3600L
-                        val mins = (remainingSec % 3600L) / 60L
-                        val secs = remainingSec % 60L
-                        String.format(Locale.US, "%02d:%02d:%02d", hours, mins, secs)
-                    } else {
-                        tournament.timeLeft
+            if (tournaments.isEmpty()) {
+                item {
+                    Surface(
+                        color = colors.surfaceSubtle,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, colors.border),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = strings.noTournamentsYet,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceMuted,
+                            modifier = Modifier.padding(18.dp),
+                        )
                     }
                 }
+            } else {
+                items(tournaments, key = { it.id }) { tournament ->
 
-                Surface(
-                    color = colors.surfaceSubtle,
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, colors.border),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("tournament_card_${tournament.id}"),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    Surface(
+                        color = colors.surfaceSubtle,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, colors.border),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("tournament_card_${tournament.id}"),
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Top,
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Text(
-                                text = tournament.title,
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                color = colors.onSurface,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.Top,
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.MonetizationOn,
-                                    contentDescription = null,
-                                    tint = colors.coinGold,
-                                    modifier = Modifier.size(18.dp),
-                                )
                                 Text(
-                                    text = "${numberFormatter.format(tournament.prizeCoins)} Coin",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = colors.coinGold,
-                                )
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "${tournament.participants} مشارك",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.onSurfaceMuted,
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Timer,
-                                    contentDescription = "الوقت المتبقي",
-                                    tint = colors.onSurfaceMuted,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Text(
-                                    text = countdownStr,
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    text = tournament.title,
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                                     color = colors.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MonetizationOn,
+                                        contentDescription = null,
+                                        tint = colors.coinGold,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Text(
+                                        text = "${numberFormatter.format(tournament.prizeCoins)} ${strings.coinsTitle}",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = colors.coinGold,
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "${tournament.participants}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.onSurfaceMuted,
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Timer,
+                                        contentDescription = strings.timeLeftDesc,
+                                        tint = colors.onSurfaceMuted,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    TournamentCountdownText(
+                                        endTimeMillis = tournament.endTimeMillis,
+                                        fallback = tournament.timeLeft,
+                                    )
+                                }
+                            }
+
+                            Button(
+                                onClick = { onJoinTournament(tournament.id) },
+                                enabled = isPremiumUnlocked && !tournament.joined,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (tournament.joined) colors.successGreen else colors.premiumViolet,
+                                    contentColor = Color.White,
+                                ),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("join_tournament_${tournament.id}"),
+                            ) {
+                                Text(
+                                    text = if (tournament.joined) strings.joinedTournament else strings.joinTournament,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                 )
                             }
-                        }
-
-                        Button(
-                            onClick = { onJoinTournament(tournament.id) },
-                            enabled = isPremiumUnlocked && !tournament.joined,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (tournament.joined) colors.successGreen else colors.premiumViolet,
-                                contentColor = Color.White,
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("join_tournament_${tournament.id}"),
-                        ) {
-                            Text(
-                                text = if (tournament.joined) "تم الانضمام للبطولة ✓" else "انضم للبطولة",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                            )
                         }
                     }
                 }
@@ -1008,7 +1057,7 @@ private fun TournamentsTabContent(
 
         if (!isPremiumUnlocked) {
             PremiumLockOverlay(
-                description = "شارك في البطولات الأسبوعية واربح آلاف الـ RCZ Coins",
+                description = strings.onboardingSlide2Subtitle,
                 onUpgrade = onOpenPremium,
                 modifier = Modifier.matchParentSize(),
             )
@@ -1023,6 +1072,7 @@ private fun PremiumLockOverlay(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     Box(
         modifier = modifier
             .background(colors.surface.copy(alpha = 0.78f))
@@ -1049,7 +1099,7 @@ private fun PremiumLockOverlay(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Lock,
-                        contentDescription = "قفل",
+                        contentDescription = strings.premiumFeatureTitle,
                         tint = colors.premiumViolet,
                         modifier = Modifier.size(26.dp),
                     )
@@ -1058,7 +1108,7 @@ private fun PremiumLockOverlay(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "ميزة Premium",
+                    text = strings.premiumFeatureTitle,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                 )
@@ -1085,11 +1135,44 @@ private fun PremiumLockOverlay(
                         .testTag("compete_upgrade_button"),
                 ) {
                     Text(
-                        text = "ترقية إلى Premium",
+                        text = strings.upgradeToPremium,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun TournamentCountdownText(
+    endTimeMillis: Long,
+    fallback: String,
+) {
+    val colors = LocalRczColors.current
+    var text by remember(endTimeMillis, fallback) {
+        mutableStateOf(formatTournamentRemaining(endTimeMillis, fallback))
+    }
+    LaunchedEffect(endTimeMillis) {
+        if (endTimeMillis > 0L) {
+            while (true) {
+                text = formatTournamentRemaining(endTimeMillis, fallback)
+                delay(1000L)
+            }
+        }
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+        color = colors.onSurface,
+    )
+}
+
+private fun formatTournamentRemaining(endTimeMillis: Long, fallback: String): String {
+    if (endTimeMillis <= 0L) return fallback
+    val remainingSec = ((endTimeMillis - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+    val hours = remainingSec / 3600L
+    val mins = (remainingSec % 3600L) / 60L
+    val secs = remainingSec % 60L
+    return String.format(Locale.US, "%02d:%02d:%02d", hours, mins, secs)
 }

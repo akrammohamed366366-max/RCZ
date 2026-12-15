@@ -17,6 +17,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 class SettingsPreferences(private val context: Context) {
     private object Keys {
         val DARK_THEME = booleanPreferencesKey("is_dark_theme")
+        val LANGUAGE_CODE = stringPreferencesKey("language_code")
         val FONT_SIZE_STEP = intPreferencesKey("font_size_step")
         val DAILY_REMINDER = booleanPreferencesKey("daily_reminder")
         val REMINDER_TIME = stringPreferencesKey("reminder_time")
@@ -29,6 +30,7 @@ class SettingsPreferences(private val context: Context) {
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         AppSettings(
             isDarkTheme = prefs[Keys.DARK_THEME] ?: true,
+            languageCode = prefs[Keys.LANGUAGE_CODE] ?: "ar",
             fontSizeStep = prefs[Keys.FONT_SIZE_STEP] ?: 2,
             dailyReminderEnabled = prefs[Keys.DAILY_REMINDER] ?: true,
             reminderTime = prefs[Keys.REMINDER_TIME] ?: "20:00",
@@ -41,6 +43,11 @@ class SettingsPreferences(private val context: Context) {
 
     suspend fun setDarkTheme(enabled: Boolean) {
         context.dataStore.edit { it[Keys.DARK_THEME] = enabled }
+    }
+
+    suspend fun setLanguageCode(code: String) {
+        val normalized = if (code == "en") "en" else "ar"
+        context.dataStore.edit { it[Keys.LANGUAGE_CODE] = normalized }
     }
 
     suspend fun setFontSizeStep(step: Int) {

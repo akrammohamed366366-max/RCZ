@@ -38,6 +38,7 @@ import com.example.model.Deck
 import com.example.model.Flashcard
 import com.example.ui.components.RczBackButton
 import com.example.ui.components.ThemeToggleButton
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.LocalRczColors
 import kotlinx.coroutines.delay
 
@@ -55,12 +56,13 @@ fun FlashcardStudyScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
 
     LaunchedEffect(deckId) {
         onLoadDeckCards(deckId)
     }
 
-    val resolvedTitle = deck?.title ?: "مذاكرة البطاقات"
+    val resolvedTitle = deck?.title ?: strings.studyCardsTitle
     val sourceCards = remember(remoteCards, deck?.cards) {
         val list = if (remoteCards.isNotEmpty()) remoteCards else deck?.cards.orEmpty()
         list.sortedBy { it.dueDateMillis }
@@ -160,7 +162,7 @@ fun FlashcardStudyScreen(
                 ThemeToggleButton(isDark = isDark, onToggle = onToggleTheme)
             }
             Text(
-                text = "لا توجد بطاقات متاحة في هذا الـ Deck حالياً.",
+                text = strings.noCardsInDeck,
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.onSurfaceMuted,
                 textAlign = TextAlign.Center,
@@ -172,7 +174,7 @@ fun FlashcardStudyScreen(
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp),
             ) {
-                Text("ارجع للـ Decks", color = colors.onSurface)
+                Text(strings.backToDecks, color = colors.onSurface)
             }
         }
         return
@@ -210,7 +212,7 @@ fun FlashcardStudyScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Outlined.Celebration,
-                            contentDescription = "إتمام الـ Deck",
+                            contentDescription = strings.deckCompleted,
                             tint = colors.coinGold,
                             modifier = Modifier.size(56.dp),
                         )
@@ -218,7 +220,7 @@ fun FlashcardStudyScreen(
                 }
 
                 Text(
-                    text = "أتمت الـ Deck!",
+                    text = strings.deckCompleted,
                     style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                     textAlign = TextAlign.Center,
@@ -230,19 +232,19 @@ fun FlashcardStudyScreen(
                 ) {
                     StudySummaryCard(
                         value = "${sessionCards.size}",
-                        label = "البطاقات",
+                        label = strings.cardsMetric,
                         valueColor = colors.brandBlue,
                         modifier = Modifier.weight(1f),
                     )
                     StudySummaryCard(
                         value = "$accuracy%",
-                        label = "الدقة",
+                        label = strings.accuracyMetric,
                         valueColor = colors.successGreen,
                         modifier = Modifier.weight(1f),
                     )
                     StudySummaryCard(
                         value = timeText,
-                        label = "الوقت",
+                        label = strings.timeMetric,
                         valueColor = colors.onSurface,
                         modifier = Modifier.weight(1f),
                     )
@@ -269,7 +271,7 @@ fun FlashcardStudyScreen(
                         .testTag("study_restart_button"),
                 ) {
                     Text(
-                        text = "راجع تاني",
+                        text = strings.studyAgain,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     )
                 }
@@ -284,7 +286,7 @@ fun FlashcardStudyScreen(
                         .testTag("study_back_to_decks_button"),
                 ) {
                     Text(
-                        text = "ارجع للـ Decks",
+                        text = strings.backToDecks,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -306,7 +308,6 @@ fun FlashcardStudyScreen(
             .testTag("flashcard_study_screen"),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // TOP BAR
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -351,7 +352,6 @@ fun FlashcardStudyScreen(
             )
         }
 
-        // FLASHCARD (Box center, fillMaxWidth, height 300dp)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -362,7 +362,7 @@ fun FlashcardStudyScreen(
                 Card(
                     colors = CardDefaults.cardColors(containerColor = colors.surfaceSubtle),
                     shape = RoundedCornerShape(20.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     border = BorderStroke(
                         width = if (rotationY > 90f) 2.dp else 1.dp,
                         color = if (rotationY > 90f) colors.brandBlue else colors.border,
@@ -400,7 +400,6 @@ fun FlashcardStudyScreen(
                         .testTag("study_flashcard"),
                 ) {
                     if (rotationY <= 90f) {
-                        // Front Face (Question)
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -434,14 +433,13 @@ fun FlashcardStudyScreen(
                             )
 
                             Text(
-                                text = "اضغط للقلب",
+                                text = strings.tapToFlip,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.onSurfaceMuted,
                                 modifier = Modifier.alpha(hintAlpha),
                             )
                         }
                     } else {
-                        // Back Face (Answer)
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -452,7 +450,7 @@ fun FlashcardStudyScreen(
                             verticalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = "الإجابة",
+                                text = strings.answerLabelFace,
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = colors.brandBlue,
                             )
@@ -487,7 +485,6 @@ fun FlashcardStudyScreen(
             }
         }
 
-        // RATING BUTTONS (visible only after flip) + BOTTOM CONTROLS
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -512,7 +509,7 @@ fun FlashcardStudyScreen(
                             .testTag("rate_hard_button"),
                     ) {
                         Text(
-                            text = "صعب",
+                            text = strings.rateHard,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.dangerRed,
                         )
@@ -528,7 +525,7 @@ fun FlashcardStudyScreen(
                             .testTag("rate_good_button"),
                     ) {
                         Text(
-                            text = "تمام",
+                            text = strings.rateGood,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.coinGold,
                         )
@@ -544,7 +541,7 @@ fun FlashcardStudyScreen(
                             .testTag("rate_easy_button"),
                     ) {
                         Text(
-                            text = "سهل",
+                            text = strings.rateEasy,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.successGreen,
                         )
@@ -560,13 +557,13 @@ fun FlashcardStudyScreen(
                         .testTag("skip_card_button"),
                 ) {
                     Text(
-                        text = "تخطي",
+                        text = strings.skip,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceMuted,
                     )
                 }
                 Text(
-                    text = "اسحب لليمين = سهل / لليسار = صعب",
+                    text = strings.swipeHint,
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceMuted,
                     textAlign = TextAlign.Center,

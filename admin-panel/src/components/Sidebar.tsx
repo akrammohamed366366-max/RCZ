@@ -1,10 +1,14 @@
 import {
   CheckCircle2,
   ClipboardCheck,
+  CreditCard,
   Flag,
+  Layers,
   LayoutDashboard,
   Settings,
   Shield,
+  Sliders,
+  Trophy,
   Users,
   X,
 } from 'lucide-react';
@@ -15,6 +19,7 @@ interface SidebarProps {
   onSelectTab: (tab: NavTabId) => void;
   pendingCount: number;
   openReportsCount: number;
+  pendingWithdrawalsCount: number;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
@@ -32,6 +37,7 @@ export function Sidebar({
   onSelectTab,
   pendingCount,
   openReportsCount,
+  pendingWithdrawalsCount,
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
@@ -45,6 +51,16 @@ export function Sidebar({
       badgeColor: 'bg-[#F97316] text-white',
     },
     { id: 'published', label: 'المحتوى المنشور', icon: CheckCircle2 },
+    { id: 'app_control', label: 'التحكم بالتطبيق', icon: Sliders },
+    { id: 'cards', label: 'كروت التطبيق', icon: Layers },
+    {
+      id: 'withdrawals',
+      label: 'طلبات السحب',
+      icon: CreditCard,
+      badgeCount: pendingWithdrawalsCount,
+      badgeColor: 'bg-[#F97316] text-white',
+    },
+    { id: 'competitions', label: 'المسابقات', icon: Trophy },
     {
       id: 'reports',
       label: 'البلاغات',
@@ -53,11 +69,11 @@ export function Sidebar({
       badgeColor: 'bg-[#EF4444] text-white',
     },
     { id: 'users', label: 'المستخدمون', icon: Users },
-    { id: 'settings', label: 'الإعدادات', icon: Settings },
+    { id: 'settings', label: 'إعدادات المراجعة', icon: Settings },
   ];
 
   const content = (
-    <aside className="flex h-full w-[240px] flex-col justify-between bg-white dark:bg-[#161822] border-r border-gray-200 dark:border-[#374151]/70 p-4">
+    <aside className="flex h-full w-[240px] flex-col justify-between bg-white dark:bg-[#161822] border-r border-gray-200 dark:border-[#374151]/70 p-4 overflow-y-auto">
       <div>
         <div className="flex items-center justify-between px-2 pt-1 pb-6">
           <div className="flex items-center gap-2.5" dir="rtl">
@@ -66,7 +82,7 @@ export function Sidebar({
             </div>
             <div>
               <div className="text-sm font-bold text-[#111827] dark:text-white">لوحة المشرف</div>
-              <div className="text-[11px] text-[#9CA3AF]">RCZ Marketplace</div>
+              <div className="text-[11px] text-[#9CA3AF]">RCZ Control Center</div>
             </div>
           </div>
           <button
@@ -79,7 +95,7 @@ export function Sidebar({
           </button>
         </div>
 
-        <nav dir="rtl" aria-label="القائمة الرئيسية" className="space-y-1.5">
+        <nav dir="rtl" aria-label="القائمة الرئيسية" className="space-y-1">
           {items.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -118,7 +134,7 @@ export function Sidebar({
 
       <div
         dir="rtl"
-        className="rounded-xl bg-[#F8F9FC] dark:bg-[#0F0F14] border border-gray-200 dark:border-[#374151]/60 p-3 text-xs text-[#9CA3AF]"
+        className="mt-4 rounded-xl bg-[#F8F9FC] dark:bg-[#0F0F14] border border-gray-200 dark:border-[#374151]/60 p-3 text-xs text-[#9CA3AF]"
       >
         <div className="flex items-center justify-between">
           <span>حالة الاتصال</span>

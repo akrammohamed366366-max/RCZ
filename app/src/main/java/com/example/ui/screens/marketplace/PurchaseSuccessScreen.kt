@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.MarketplaceProduct
 import com.example.ui.components.RczNetworkImage
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.localizeSubject
 import com.example.ui.theme.LocalRczColors
 
 @Composable
@@ -33,6 +35,7 @@ fun PurchaseSuccessScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
 
     Column(
         modifier = modifier
@@ -53,7 +56,7 @@ fun PurchaseSuccessScreen(
         ) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
-                contentDescription = "تم الشراء بنجاح",
+                contentDescription = strings.purchaseSuccessTitle,
                 tint = colors.successGreen,
                 modifier = Modifier.size(56.dp),
             )
@@ -62,7 +65,7 @@ fun PurchaseSuccessScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         Text(
-            text = "تم الشراء بنجاح!",
+            text = strings.purchaseSuccessTitle,
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 26.sp,
@@ -74,7 +77,7 @@ fun PurchaseSuccessScreen(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "أصبحت النسخة الكاملة من المحتوى جاهزة الآن داخل مجموعات المذاكرة الخاصة بك.",
+            text = strings.purchaseSuccessSubtitle,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceMuted,
             textAlign = TextAlign.Center,
@@ -115,7 +118,7 @@ fun PurchaseSuccessScreen(
                                 color = colors.onSurface,
                             )
                             Text(
-                                text = "${product.sellerName} • ${product.subject}",
+                                text = "${product.sellerName.ifBlank { "RCZ" }} • ${localizeSubject(product.subject, strings.isArabic)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurfaceMuted,
                             )
@@ -129,12 +132,12 @@ fun PurchaseSuccessScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "المبلغ المدفوع",
+                            text = strings.amountPaid,
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceMuted,
                         )
                         Text(
-                            text = "${product.priceEgp} جنيه",
+                            text = "${product.priceEgp} ${strings.currencyEgp}",
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.successGreen,
                         )
@@ -146,7 +149,7 @@ fun PurchaseSuccessScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "رقم الطلب",
+                        text = strings.orderIdLabel,
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceMuted,
                     )
@@ -162,18 +165,18 @@ fun PurchaseSuccessScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "حالة الطلب",
+                        text = strings.orderStatusLabel,
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceMuted,
                     )
                     Surface(
-                        color = colors.brandBlue.copy(alpha = 0.14f),
+                        color = colors.successGreen.copy(alpha = 0.14f),
                         shape = CircleShape,
                     ) {
                         Text(
-                            text = "قيد التأكيد",
+                            text = strings.orderConfirmed,
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = colors.brandBlue,
+                            color = colors.successGreen,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                         )
                     }
@@ -202,7 +205,7 @@ fun PurchaseSuccessScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "ابدأ المذاكرة في Decks",
+                text = strings.startStudyingInDecks,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
             )
         }
@@ -219,7 +222,7 @@ fun PurchaseSuccessScreen(
                 .testTag("success_back_marketplace_button"),
         ) {
             Text(
-                text = "العودة للمتجر",
+                text = strings.backToMarketplace,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.onSurface,
             )

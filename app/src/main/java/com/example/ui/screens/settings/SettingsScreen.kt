@@ -19,17 +19,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.BugReport
@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
@@ -72,6 +73,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -84,6 +86,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.ui.components.RczBackButton
 import com.example.ui.components.RczToastBanner
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.state.RczUiState
 import com.example.ui.theme.LocalRczColors
 import kotlinx.coroutines.delay
@@ -109,9 +112,11 @@ fun SettingsScreen(
     onOpenBugReport: () -> Unit,
     onOpenAdminPanel: () -> Unit,
     onAccountDeleted: () -> Unit,
+    onLanguageChange: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val context = LocalContext.current
     var toastMessage by remember { mutableStateOf<String?>(null) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -130,7 +135,11 @@ fun SettingsScreen(
             showTimePickerDialog = true
         } else {
             onDailyReminderChange(false)
-            toastMessage = "يرجى السماح بالإشعارات لتفعيل التذكير اليومي"
+            toastMessage = if (strings.isArabic) {
+                "يرجى السماح بالإشعارات لتفعيل التذكير اليومي"
+            } else {
+                "Please enable notifications for daily study reminders"
+            }
         }
     }
 
@@ -146,17 +155,21 @@ fun SettingsScreen(
         state.profile.sellerSalesCount,
         state.profile.withdrawableEgp,
         state.profile.sellerEarningsEgp,
+        state.paymentMethods,
+        state.withdrawals,
     ) {
         state.myListings.isNotEmpty() ||
             state.profile.sellerSalesCount > 0 ||
             state.profile.withdrawableEgp > 0 ||
-            state.profile.sellerEarningsEgp > 0
+            state.profile.sellerEarningsEgp > 0 ||
+            state.paymentMethods.isNotEmpty() ||
+            state.withdrawals.isNotEmpty()
     }
 
     val fontLabel = when (state.settings.fontSizeStep) {
-        1 -> "صغير"
-        3 -> "كبير"
-        else -> "متوسط"
+        1 -> strings.fontSmall
+        3 -> strings.fontLarge
+        else -> strings.fontMedium
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -169,7 +182,7 @@ fun SettingsScreen(
                         TopAppBar(
                             title = {
                                 Text(
-                                    text = "الإعدادات",
+                                    text = strings.settingsTitle,
                                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                                     color = colors.onSurface,
                                 )
@@ -177,7 +190,7 @@ fun SettingsScreen(
                             navigationIcon = {
                                 RczBackButton(
                                     onClick = onBack,
-                                    contentDescription = "العودة",
+                                    contentDescription = strings.back,
                                     modifier = Modifier.testTag("settings_back_button"),
                                 )
                             },
@@ -202,28 +215,71 @@ fun SettingsScreen(
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    // SECTION "المظهر"
+                    // SECTION Appearance & Language
                     item {
-                        SettingsSection(title = "المظهر") {
+                        SettingsSection(title = strings.sectionAppearance) {
                             SwitchPreference(
                                 icon = Icons.Filled.DarkMode,
                                 iconTint = colors.brandBlue,
-                                label = "الوضع الليلي",
+                                label = strings.darkModeTitle,
                                 checked = state.settings.isDarkTheme,
                                 onCheckedChange = {
                                     onToggleTheme()
-                                    toastMessage = if (!state.settings.isDarkTheme) {
-                                        "تم تفعيل الوضع الليلي"
-                                    } else {
-                                        "تم تفعيل الوضع النهاري"
-                                    }
                                 },
                                 testTag = "settings_theme_switch",
                             )
                             HorizontalDivider(thickness = 1.dp, color = colors.border.copy(alpha = 0.4f))
+                            // Language Switcher Row (AR <-> EN)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                                    .testTag("settings_language_row"),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Icon(imageVector = Icons.Filled.Language, contentDescription = null, tint = colors.brandBlue)
+                                    Text(text = strings.languageTitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf(
+                                        "ar" to strings.languageArabic,
+                                        "en" to strings.languageEnglish,
+                                    ).forEach { (code, label) ->
+                                        val selected = state.settings.languageCode == code || (code == "ar" && state.settings.languageCode != "en")
+                                        Surface(
+                                            color = if (selected) colors.brandBlue else colors.surface,
+                                            shape = CircleShape,
+                                            border = if (selected) null else BorderStroke(1.dp, colors.border),
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .clickable { onLanguageChange(code) }
+                                                .testTag("settings_lang_$code"),
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                ),
+                                                color = if (selected) Color.White else colors.onSurfaceMuted,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalDivider(thickness = 1.dp, color = colors.border.copy(alpha = 0.4f))
                             SliderPreference(
-                                label = "حجم الخط",
+                                label = strings.fontSizeTitle,
                                 valueLabel = fontLabel,
+                                smallLabel = strings.fontSmall,
+                                mediumLabel = strings.fontMedium,
+                                largeLabel = strings.fontLarge,
                                 value = state.settings.fontSizeStep.toFloat(),
                                 onValueChange = { onFontSizeChange(it.roundToInt()) },
                                 testTag = "settings_font_slider",
@@ -231,14 +287,14 @@ fun SettingsScreen(
                         }
                     }
 
-                    // SECTION "الإشعارات"
+                    // SECTION Notifications
                     item {
-                        SettingsSection(title = "الإشعارات") {
+                        SettingsSection(title = strings.sectionNotifications) {
                             Column {
                                 SwitchPreference(
                                     icon = Icons.Filled.NotificationsActive,
                                     iconTint = colors.streakOrange,
-                                    label = "تذكير المذاكرة اليومي",
+                                    label = strings.dailyStudyReminder,
                                     checked = state.settings.dailyReminderEnabled,
                                     onCheckedChange = { enabled ->
                                         if (enabled) {
@@ -255,7 +311,6 @@ fun SettingsScreen(
                                             }
                                         } else {
                                             onDailyReminderChange(false)
-                                            toastMessage = "تم إيقاف تذكير المذاكرة اليومي"
                                         }
                                     },
                                     testTag = "settings_reminder_switch",
@@ -270,7 +325,7 @@ fun SettingsScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = "وقت التذكير اليومي",
+                                        text = strings.reminderTimePrefix,
                                         style = MaterialTheme.typography.labelMedium,
                                         color = colors.onSurfaceMuted,
                                     )
@@ -292,7 +347,7 @@ fun SettingsScreen(
                             SwitchPreference(
                                 icon = Icons.Filled.EmojiEvents,
                                 iconTint = colors.coinGold,
-                                label = "تنبيهات المسابقات",
+                                label = strings.competitionAlerts,
                                 checked = state.settings.competitionAlertsEnabled,
                                 onCheckedChange = onCompetitionAlertsChange,
                                 testTag = "settings_competition_alerts_switch",
@@ -301,7 +356,7 @@ fun SettingsScreen(
                             SwitchPreference(
                                 icon = Icons.Filled.Storefront,
                                 iconTint = colors.successGreen,
-                                label = "تحديثات المتجر",
+                                label = strings.marketplaceUpdates,
                                 checked = state.settings.marketplaceUpdatesEnabled,
                                 onCheckedChange = onMarketplaceUpdatesChange,
                                 testTag = "settings_marketplace_switch",
@@ -309,13 +364,15 @@ fun SettingsScreen(
                         }
                     }
 
-                    // SECTION "تفضيلات المذاكرة"
+                    // SECTION Study Preferences
                     item {
-                        SettingsSection(title = "تفضيلات المذاكرة") {
+                        SettingsSection(title = strings.sectionStudyPrefs) {
                             NumberInputPreference(
                                 icon = Icons.Filled.Style,
                                 iconTint = colors.premiumViolet,
-                                label = "بطاقات في الجلسة الواحدة",
+                                label = strings.cardsPerSession,
+                                rangeHint = if (strings.isArabic) "من 5 إلى 100 بطاقة" else "Between 5 and 100 cards",
+                                outOfRangeHint = if (strings.isArabic) "النطاق المسموح: 5 إلى 100" else "Allowed range: 5 to 100",
                                 valueText = cardsText,
                                 onValueTextChange = { raw ->
                                     val digits = raw.filter { it.isDigit() }.take(3)
@@ -336,7 +393,7 @@ fun SettingsScreen(
                             SwitchPreference(
                                 icon = Icons.Filled.VolumeUp,
                                 iconTint = colors.brandBlue,
-                                label = "صوت عند التقييم",
+                                label = strings.soundOnRating,
                                 checked = state.settings.soundOnRating,
                                 onCheckedChange = onSoundOnRatingChange,
                                 testTag = "settings_sound_switch",
@@ -344,14 +401,14 @@ fun SettingsScreen(
                         }
                     }
 
-                    // SECTION "الحساب"
+                    // SECTION Account
                     item {
-                        SettingsSection(title = "الحساب") {
+                        SettingsSection(title = strings.sectionAccount) {
                             ArrowPreference(
                                 icon = Icons.Filled.Person,
                                 iconTint = colors.brandBlue,
-                                label = "تعديل الملف الشخصي",
-                                trailingText = state.profile.fullName,
+                                label = strings.editProfile,
+                                trailingText = state.profile.fullName.ifBlank { null },
                                 onClick = onOpenEditProfile,
                                 testTag = "settings_edit_profile_row",
                             )
@@ -359,7 +416,7 @@ fun SettingsScreen(
                             ArrowPreference(
                                 icon = Icons.Filled.LockReset,
                                 iconTint = colors.onSurfaceMuted,
-                                label = "تغيير كلمة المرور",
+                                label = strings.changePassword,
                                 onClick = {
                                     onSendPasswordReset { _, msg ->
                                         toastMessage = msg
@@ -372,7 +429,7 @@ fun SettingsScreen(
                                 ArrowPreference(
                                     icon = Icons.Filled.CreditCard,
                                     iconTint = colors.brandBlue,
-                                    label = "طرق الدفع",
+                                    label = strings.linkedPaymentMethods,
                                     onClick = onOpenPaymentMethods,
                                     testTag = "settings_payment_methods_row",
                                 )
@@ -380,8 +437,8 @@ fun SettingsScreen(
                                 ArrowPreference(
                                     icon = Icons.Filled.AccountBalanceWallet,
                                     iconTint = colors.successGreen,
-                                    label = "سحب الأرباح",
-                                    trailingText = "${state.profile.withdrawableEgp} جنيه",
+                                    label = strings.withdrawSellerEarnings,
+                                    trailingText = "${state.profile.withdrawableEgp} ${strings.currencyEgp}",
                                     trailingColor = colors.successGreen,
                                     onClick = onOpenWithdraw,
                                     testTag = "settings_withdraw_row",
@@ -392,7 +449,7 @@ fun SettingsScreen(
                                 ArrowPreference(
                                     icon = Icons.Filled.AdminPanelSettings,
                                     iconTint = colors.premiumViolet,
-                                    label = "لوحة مراجعة المحتوى (RCZ Admin)",
+                                    label = strings.adminControlCenter,
                                     onClick = onOpenAdminPanel,
                                     testTag = "settings_open_admin_row",
                                 )
@@ -400,22 +457,22 @@ fun SettingsScreen(
                         }
                     }
 
-                    // SECTION "الدعم"
+                    // SECTION Support & Legal
                     item {
-                        SettingsSection(title = "الدعم") {
+                        SettingsSection(title = strings.sectionSupport) {
                             ArrowPreference(
                                 icon = Icons.Filled.Email,
                                 iconTint = colors.brandBlue,
-                                label = "تواصل معنا",
+                                label = if (strings.isArabic) "تواصل معنا" else "Contact Support",
                                 onClick = {
                                     val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
                                         data = Uri.parse("mailto:support@rcz.study")
-                                        putExtra(Intent.EXTRA_SUBJECT, "دعم تطبيق RCZ")
+                                        putExtra(Intent.EXTRA_SUBJECT, "RCZ App Support")
                                     }
                                     runCatching {
-                                        context.startActivity(Intent.createChooser(emailIntent, "تواصل مع دعم RCZ"))
+                                        context.startActivity(Intent.createChooser(emailIntent, "RCZ Support"))
                                     }.onFailure {
-                                        toastMessage = "تواصل معنا عبر: support@rcz.study"
+                                        toastMessage = "support@rcz.study"
                                     }
                                 },
                                 testTag = "settings_contact_us_row",
@@ -424,7 +481,7 @@ fun SettingsScreen(
                             ArrowPreference(
                                 icon = Icons.Filled.BugReport,
                                 iconTint = colors.streakOrange,
-                                label = "الإبلاغ عن مشكلة",
+                                label = strings.reportBug,
                                 onClick = onOpenBugReport,
                                 testTag = "settings_bug_report_row",
                             )
@@ -432,7 +489,7 @@ fun SettingsScreen(
                             ArrowPreference(
                                 icon = Icons.Filled.PrivacyTip,
                                 iconTint = colors.onSurfaceMuted,
-                                label = "سياسة الخصوصية",
+                                label = strings.privacyPolicy,
                                 onClick = { activePolicy = PolicyType.PRIVACY },
                                 testTag = "settings_privacy_row",
                             )
@@ -440,7 +497,7 @@ fun SettingsScreen(
                             ArrowPreference(
                                 icon = Icons.Filled.Description,
                                 iconTint = colors.onSurfaceMuted,
-                                label = "الشروط والأحكام",
+                                label = strings.termsConditions,
                                 onClick = { activePolicy = PolicyType.TERMS },
                                 testTag = "settings_terms_row",
                             )
@@ -449,7 +506,7 @@ fun SettingsScreen(
 
                     item {
                         Text(
-                            text = "الإصدار: 1.0.0",
+                            text = "${strings.appVersionLabel}: 1.0.0",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceMuted,
                             textAlign = TextAlign.Center,
@@ -459,7 +516,7 @@ fun SettingsScreen(
                         )
                     }
 
-                    // SECTION "خطر" (NO Card)
+                    // Danger Zone
                     item {
                         Column(
                             modifier = Modifier
@@ -468,7 +525,7 @@ fun SettingsScreen(
                             horizontalAlignment = Alignment.Start,
                         ) {
                             Text(
-                                text = "خطر",
+                                text = if (strings.isArabic) "خطر" else "Danger Zone",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = colors.dangerRed,
                                 modifier = Modifier.padding(horizontal = 4.dp),
@@ -485,7 +542,7 @@ fun SettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "حذف الحساب",
+                                    text = strings.deleteAccountButton,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                     color = colors.dangerRed,
                                 )
@@ -521,7 +578,7 @@ fun SettingsScreen(
             onConfirmTime = { formatted ->
                 onReminderTimeChange(formatted)
                 showTimePickerDialog = false
-                toastMessage = "تم ضبط التذكير اليومي الساعة $formatted"
+                toastMessage = "${strings.reminderTimePrefix} $formatted"
             },
         )
     }
@@ -530,6 +587,7 @@ fun SettingsScreen(
         PolicyWebViewDialog(
             policyType = policy,
             isDarkTheme = state.settings.isDarkTheme,
+            commissionPercent = state.appConfig.commissionPercent,
             onDismiss = { activePolicy = null },
         )
     }
@@ -601,6 +659,9 @@ private fun SwitchPreference(
 private fun SliderPreference(
     label: String,
     valueLabel: String,
+    smallLabel: String,
+    mediumLabel: String,
+    largeLabel: String,
     value: Float,
     onValueChange: (Float) -> Unit,
     testTag: String,
@@ -643,9 +704,9 @@ private fun SliderPreference(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("صغير", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceMuted)
-            Text("متوسط", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceMuted)
-            Text("كبير", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceMuted)
+            Text(smallLabel, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceMuted)
+            Text(mediumLabel, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceMuted)
+            Text(largeLabel, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceMuted)
         }
     }
 }
@@ -655,6 +716,8 @@ private fun NumberInputPreference(
     icon: ImageVector,
     iconTint: Color,
     label: String,
+    rangeHint: String,
+    outOfRangeHint: String,
     valueText: String,
     onValueTextChange: (String) -> Unit,
     onCommitFallback: () -> Unit,
@@ -680,7 +743,7 @@ private fun NumberInputPreference(
             Column {
                 Text(text = label, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
                 Text(
-                    text = if (outOfRange) "النطاق المسموح: 5 إلى 100" else "من 5 إلى 100 بطاقة",
+                    text = if (outOfRange) outOfRangeHint else rangeHint,
                     style = MaterialTheme.typography.labelSmall,
                     color = if (outOfRange) colors.dangerRed else colors.onSurfaceMuted,
                 )
@@ -749,7 +812,7 @@ private fun ArrowPreference(
                 )
             }
             Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = colors.onSurfaceMuted,
             )

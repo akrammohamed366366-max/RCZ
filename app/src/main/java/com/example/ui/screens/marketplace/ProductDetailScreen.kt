@@ -25,7 +25,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -35,14 +34,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.RczImages
 import com.example.model.MarketplaceProduct
 import com.example.model.ProductReview
 import com.example.model.SellerBadge
 import com.example.model.SellerPublicProfile
 import com.example.ui.components.RczNetworkImage
 import com.example.ui.components.RczToastBanner
+import com.example.ui.components.RczUserAvatar
 import com.example.ui.components.ThemeToggleButton
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.localizeSubject
 import com.example.ui.theme.LocalRczColors
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -64,6 +65,7 @@ fun ProductDetailScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val context = LocalContext.current
     var showAllReviews by remember { mutableStateOf(false) }
     var showSellerDialog by remember { mutableStateOf(false) }
@@ -97,7 +99,7 @@ fun ProductDetailScreen(
                     modifier = Modifier.padding(24.dp),
                 ) {
                     Text(
-                        text = "المنتج غير متوفر",
+                        text = strings.productNotAvailable,
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.onSurface,
                     )
@@ -108,7 +110,7 @@ fun ProductDetailScreen(
                             contentColor = colors.onBrandBlue,
                         ),
                     ) {
-                        Text("الرجوع للمتجر")
+                        Text(strings.backToMarketplace)
                     }
                 }
             }
@@ -116,21 +118,15 @@ fun ProductDetailScreen(
         return
     }
 
-    val sellerName = seller?.name?.ifBlank { null } ?: product.sellerName
+    val sellerName = (seller?.name?.ifBlank { null } ?: product.sellerName).ifBlank { "RCZ" }
     val sellerAvatar = seller?.avatarUrl?.ifBlank { null } ?: product.sellerAvatar
     val sellerBadge = seller?.badge ?: product.sellerBadge
 
     val previewImages = remember(product.id, product.coverUrl, product.previewUrls) {
-        val base = product.previewUrls.filter { it.isNotBlank() }
-        when {
-            base.size >= 3 -> base.take(3)
-            base.isNotEmpty() -> (base + listOf(product.coverUrl, RczImages.MARKET_ANATOMY, RczImages.MARKET_CALCULUS)).take(3)
-            else -> listOf(
-                product.coverUrl,
-                RczImages.MARKET_ANATOMY,
-                RczImages.MARKET_CALCULUS,
-            )
-        }
+        product.previewUrls
+            .filter { it.isNotBlank() }
+            .ifEmpty { listOfNotNull(product.coverUrl.takeIf { it.isNotBlank() }) }
+            .take(3)
     }
 
     Box(
@@ -167,7 +163,7 @@ fun ProductDetailScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = "رجوع",
+                                contentDescription = strings.back,
                                 tint = colors.onSurface,
                             )
                         }
@@ -184,10 +180,10 @@ fun ProductDetailScreen(
                                         type = "text/plain"
                                         putExtra(
                                             Intent.EXTRA_TEXT,
-                                            "${product.title} على منصة RCZ — ${product.priceEgp} جنيه",
+                                            "${product.title} — ${product.priceEgp} ${strings.currencyEgp}",
                                         )
                                     }
-                                    context.startActivity(Intent.createChooser(sendIntent, "مشاركة الملخص"))
+                                    context.startActivity(Intent.createChooser(sendIntent, product.title))
                                 },
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
@@ -195,7 +191,7 @@ fun ProductDetailScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Share,
-                                    contentDescription = "مشاركة",
+                                    contentDescription = product.title,
                                     tint = colors.onSurfaceMuted,
                                 )
                             }
@@ -203,7 +199,7 @@ fun ProductDetailScreen(
                             IconButton(
                                 onClick = {
                                     onToggleBookmark(product.id)
-                                    toastMessage = if (product.isBookmarked) "تمت الإزالة من المحفوظات" else "تم حفظ الملخص"
+                                    toastMessage = if (product.isBookmarked) strings.removedFromBookmarks else strings.savedToBookmarks
                                 },
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
@@ -211,7 +207,7 @@ fun ProductDetailScreen(
                             ) {
                                 Icon(
                                     imageVector = if (product.isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                                    contentDescription = "حفظ",
+                                    contentDescription = strings.savedToBookmarks,
                                     tint = if (product.isBookmarked) colors.brandBlue else colors.onSurfaceMuted,
                                 )
                             }
@@ -250,7 +246,7 @@ fun ProductDetailScreen(
                                 shape = CircleShape,
                             ) {
                                 Text(
-                                    text = product.subject,
+                                    text = localizeSubject(product.subject, strings.isArabic),
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                     color = pillColor,
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
@@ -258,7 +254,7 @@ fun ProductDetailScreen(
                             }
 
                             Text(
-                                text = "${product.priceEgp} جنيه",
+                                text = "${product.priceEgp} ${strings.currencyEgp}",
                                 style = MaterialTheme.typography.headlineSmall.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 24.sp,
@@ -304,13 +300,10 @@ fun ProductDetailScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            RczNetworkImage(
-                                url = sellerAvatar,
-                                contentDescription = sellerName,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(46.dp)
-                                    .clip(CircleShape),
+                            RczUserAvatar(
+                                avatarUrl = sellerAvatar,
+                                name = sellerName,
+                                size = 46.dp,
                             )
 
                             Column(
@@ -346,7 +339,7 @@ fun ProductDetailScreen(
                                 modifier = Modifier.testTag("view_seller_profile_button"),
                             ) {
                                 Text(
-                                    text = "عرض الملف",
+                                    text = strings.viewProfile,
                                     color = colors.brandBlue,
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                 )
@@ -364,7 +357,7 @@ fun ProductDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(
-                            text = "عن هذا المحتوى",
+                            text = strings.aboutContent,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.onSurface,
                         )
@@ -387,85 +380,84 @@ fun ProductDetailScreen(
                                 .fillMaxWidth()
                                 .padding(top = 4.dp),
                         ) {
-                            MetaChip(text = product.pagesMeta)
-                            MetaChip(text = product.formatMeta)
-                            MetaChip(text = product.updatedMeta)
+                            if (product.pagesMeta.isNotBlank()) MetaChip(text = product.pagesMeta)
+                            if (product.formatMeta.isNotBlank()) MetaChip(text = product.formatMeta)
+                            if (product.updatedMeta.isNotBlank()) MetaChip(text = product.updatedMeta)
                         }
                     }
                 }
 
                 // PREVIEW SECTION
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = "معاينة",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = colors.onSurface,
-                            modifier = Modifier.padding(horizontal = 20.dp),
-                        )
-
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.testTag("preview_images_row"),
+                if (previewImages.isNotEmpty()) {
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            itemsIndexed(previewImages) { index, imgUrl ->
-                                Box(
-                                    modifier = Modifier
-                                        .width(156.dp)
-                                        .height(120.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(colors.surfaceSubtle),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    RczNetworkImage(
-                                        url = imgUrl,
-                                        contentDescription = "معاينة ${index + 1}",
-                                        contentScale = ContentScale.Crop,
+                            Text(
+                                text = strings.previewSection,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = colors.onSurface,
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                            )
+
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.testTag("preview_images_row"),
+                            ) {
+                                itemsIndexed(previewImages) { index, imgUrl ->
+                                    Box(
                                         modifier = Modifier
-                                            .fillMaxSize()
-                                            .then(if (!product.isPurchased) Modifier.blur(14.dp) else Modifier),
-                                    )
-                                    if (!product.isPurchased) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .background(colors.surface.copy(alpha = 0.48f)),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Surface(
-                                                color = colors.surfaceSubtle.copy(alpha = 0.9f),
-                                                shape = CircleShape,
+                                            .width(156.dp)
+                                            .height(120.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(colors.surfaceSubtle),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        RczNetworkImage(
+                                            url = imgUrl,
+                                            contentDescription = "${strings.previewSection} ${index + 1}",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                        if (!product.isPurchased) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .background(colors.surface.copy(alpha = 0.80f)),
+                                                contentAlignment = Alignment.Center,
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Lock,
-                                                    contentDescription = null,
-                                                    tint = colors.brandBlue,
-                                                    modifier = Modifier
-                                                        .padding(8.dp)
-                                                        .size(20.dp),
-                                                )
+                                                Surface(
+                                                    color = colors.surfaceSubtle.copy(alpha = 0.9f),
+                                                    shape = CircleShape,
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Filled.Lock,
+                                                        contentDescription = null,
+                                                        tint = colors.brandBlue,
+                                                        modifier = Modifier
+                                                            .padding(8.dp)
+                                                            .size(20.dp),
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        if (!product.isPurchased) {
-                            Text(
-                                text = "اشتري لترى النسخة الكاملة",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceMuted,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp),
-                            )
+                            if (!product.isPurchased) {
+                                Text(
+                                    text = strings.buyToSeeFull,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceMuted,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 20.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -488,7 +480,7 @@ fun ProductDetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Text(
-                                    text = "التقييمات",
+                                    text = strings.reviewsSection,
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = colors.onSurface,
                                 )
@@ -516,38 +508,45 @@ fun ProductDetailScreen(
                                 }
                             }
 
-                            TextButton(
-                                onClick = { showAllReviews = !showAllReviews },
-                                modifier = Modifier.testTag("all_reviews_button"),
-                            ) {
-                                Text(
-                                    text = if (showAllReviews) "عرض أقل" else "كل التقييمات",
-                                    color = colors.brandBlue,
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                )
+                            if (product.reviews.size > 3) {
+                                TextButton(
+                                    onClick = { showAllReviews = !showAllReviews },
+                                    modifier = Modifier.testTag("all_reviews_button"),
+                                ) {
+                                    Text(
+                                        text = if (showAllReviews) strings.showLess else strings.allReviews,
+                                        color = colors.brandBlue,
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    )
+                                }
                             }
                         }
 
-                        val reviewsList = product.reviews.ifEmpty {
-                            listOf(
-                                ProductReview(
-                                    id = "default-rev-1",
-                                    reviewerName = "طالب RCZ",
-                                    reviewerAvatar = RczImages.AVATAR_YOUSSEF,
-                                    rating = String.format(Locale.US, "%.1f ★", product.rating),
-                                    comment = "ملخص منظم ومفيد جداً للمراجعة السريعة قبل الامتحان.",
-                                ),
-                            )
-                        }
-                        val displayedReviews = if (showAllReviews) reviewsList else reviewsList.take(3)
-                        displayedReviews.forEach { review ->
-                            ReviewCard(review = review)
+                        if (product.reviews.isEmpty()) {
+                            Surface(
+                                color = colors.surfaceSubtle,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, colors.border),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = if (strings.isArabic) "لا توجد تقييمات لهذا المحتوى بعد." else "No reviews for this content yet.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.onSurfaceMuted,
+                                    modifier = Modifier.padding(16.dp),
+                                )
+                            }
+                        } else {
+                            val displayedReviews = if (showAllReviews) product.reviews else product.reviews.take(3)
+                            displayedReviews.forEach { review ->
+                                ReviewCard(review = review)
+                            }
                         }
                     }
                 }
             }
 
-            // BOTTOM BAR (fixed bottom, not scrollable)
+            // BOTTOM BAR
             Surface(
                 color = colors.surface,
                 modifier = Modifier
@@ -568,7 +567,7 @@ fun ProductDetailScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = if (product.isPurchased) "مملوك" else "${product.priceEgp} جنيه",
+                                text = if (product.isPurchased) strings.ownedLabel else "${product.priceEgp} ${strings.currencyEgp}",
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                 color = colors.successGreen,
                             )
@@ -593,7 +592,7 @@ fun ProductDetailScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "فتح في Decks",
+                                        text = strings.openInDecks,
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                     )
                                 }
@@ -619,7 +618,7 @@ fun ProductDetailScreen(
                                         )
                                     } else {
                                         Text(
-                                            text = "اشتري دلوقتي",
+                                            text = strings.buyNow,
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                         )
                                     }
@@ -628,7 +627,7 @@ fun ProductDetailScreen(
                         }
 
                         Text(
-                            text = "محمي بضمان RCZ — استرداد خلال 48 ساعة",
+                            text = strings.rczGuarantee,
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceMuted,
                             textAlign = TextAlign.Center,
@@ -648,6 +647,7 @@ fun ProductDetailScreen(
     }
 
     if (showSellerDialog) {
+        val localizedSubj = localizeSubject(product.subject, strings.isArabic)
         AlertDialog(
             onDismissRequest = { showSellerDialog = false },
             containerColor = colors.surfaceSubtle,
@@ -661,12 +661,20 @@ fun ProductDetailScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "بائع موثق على منصة RCZ متخصص في مادة ${product.subject}.",
+                        text = if (strings.isArabic) {
+                            "بائع على منصة RCZ متخصص في مادة $localizedSubj."
+                        } else {
+                            "RCZ creator specializing in $localizedSubj."
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceMuted,
                     )
                     Text(
-                        text = "المبيعات: ${seller?.salesCount ?: product.salesCount} • التقييم: ${String.format(Locale.US, "%.1f", product.rating)} ★ (${product.reviewCount} مراجعة)",
+                        text = if (strings.isArabic) {
+                            "المبيعات: ${seller?.salesCount ?: product.salesCount} • التقييم: ${String.format(Locale.US, "%.1f", product.rating)} ★ (${product.reviewCount})"
+                        } else {
+                            "Sales: ${seller?.salesCount ?: product.salesCount} • Rating: ${String.format(Locale.US, "%.1f", product.rating)} ★ (${product.reviewCount})"
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.coinGold,
                     )
@@ -674,7 +682,7 @@ fun ProductDetailScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showSellerDialog = false }) {
-                    Text("إغلاق", color = colors.brandBlue)
+                    Text(strings.close, color = colors.brandBlue)
                 }
             },
         )
@@ -688,6 +696,7 @@ private fun ExpandableText(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     var expanded by remember { mutableStateOf(false) }
 
     Column(
@@ -702,7 +711,7 @@ private fun ExpandableText(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = if (expanded) "عرض أقل" else "عرض أكثر",
+            text = if (expanded) strings.showLess else strings.showMore,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             color = colors.brandBlue,
             modifier = Modifier
@@ -736,13 +745,10 @@ private fun ReviewCard(review: ProductReview) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    RczNetworkImage(
-                        url = review.reviewerAvatar,
-                        contentDescription = review.reviewerName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(CircleShape),
+                    RczUserAvatar(
+                        avatarUrl = review.reviewerAvatar,
+                        name = review.reviewerName,
+                        size = 30.dp,
                     )
                     Text(
                         text = review.reviewerName,

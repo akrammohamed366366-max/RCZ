@@ -1,19 +1,25 @@
 import { useState, type FormEvent } from 'react';
 import {
+  Ban,
   CheckCircle2,
+  Coins,
   Eye,
   Flag,
   History,
+  Pencil,
   Search,
+  Shield,
   ShoppingBag,
   Sparkles,
   Star,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import type {
   AdminLogRecord,
   AdminReportRecord,
   AdminSettingsConfig,
+  BugReportRecord,
   MarketplaceItem,
   OrderRecord,
   UserRecord,
@@ -25,12 +31,14 @@ export function DashboardOverview({
   orders,
   logs,
   pendingItems,
+  commissionPercent,
   onOpenReviewQueue,
   onPreviewItem,
 }: {
   orders: OrderRecord[];
   logs: AdminLogRecord[];
   pendingItems: MarketplaceItem[];
+  commissionPercent: number;
   onOpenReviewQueue: () => void;
   onPreviewItem: (item: MarketplaceItem) => void;
 }) {
@@ -51,7 +59,7 @@ export function DashboardOverview({
               <tr className="border-b border-gray-200 dark:border-[#374151]/60 text-xs text-[#9CA3AF]">
                 <th className="py-3 px-4">الطلب</th>
                 <th className="py-3 px-4">الإجمالي</th>
-                <th className="py-3 px-4">عمولة RCZ (13%)</th>
+                <th className="py-3 px-4">عمولة RCZ ({commissionPercent}%)</th>
                 <th className="py-3 px-4">الحالة</th>
                 <th className="py-3 px-4">التاريخ</th>
               </tr>
@@ -174,15 +182,32 @@ export function PublishedContentView({
   busyItemId,
   onPreview,
   onToggleFeatured,
+  onEdit,
+  onDelete,
   onReject,
 }: {
   items: MarketplaceItem[];
   busyItemId: string | null;
   onPreview: (item: MarketplaceItem) => void;
   onToggleFeatured: (item: MarketplaceItem) => void;
+  onEdit: (productId: string, updates: { title: string; subject: string; description: string; price: number; featured: boolean }) => Promise<void>;
+  onDelete: (productId: string) => Promise<void>;
   onReject: (item: MarketplaceItem) => void;
 }) {
   const published = items.filter((i) => i.status === 'published');
+  const [editing, setEditing] = useState<MarketplaceItem | null>(null);
+  const [title, setTitle] = useState('');
+  const [subject, setSubject] = useState('');
+  const [description, setDescription] = useState('');
+  const [price, setPrice] = useState(0);
+
+  const openEdit = (item: MarketplaceItem) => {
+    setEditing(item);
+    setTitle(item.title);
+    setSubject(item.subject);
+    setDescription(item.description);
+    setPrice(item.price);
+  };
 
   return (
     <section className="rounded-2xl bg-white dark:bg-[#161822] border border-gray-200 dark:border-[#374151]/70 overflow-hidden">
@@ -264,6 +289,14 @@ export function PublishedContentView({
                         </button>
                         <button
                           type="button"
+                          onClick={() => openEdit(item)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#4E8EF7]/40 px-2.5 py-1.5 text-xs font-medium text-[#4E8EF7]"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>تعديل</span>
+                        </button>
+                        <button
+                          type="button"
                           disabled={isBusy}
                           onClick={() => onToggleFeatured(item)}
                           className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
@@ -278,9 +311,18 @@ export function PublishedContentView({
                           type="button"
                           disabled={isBusy}
                           onClick={() => onReject(item)}
-                          className="rounded-lg bg-[#EF4444]/15 px-2.5 py-1.5 text-xs font-semibold text-[#EF4444] hover:bg-[#EF4444]/25"
+                          className="rounded-lg bg-[#F97316]/15 px-2.5 py-1.5 text-xs font-semibold text-[#F97316]"
                         >
-                          إيقاف النشر
+                          إيقاف
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => onDelete(item.id)}
+                          className="rounded-lg bg-[#EF4444]/15 p-1.5 text-[#EF4444] hover:bg-[#EF4444]/25"
+                          title="حذف نهائياً"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </td>
@@ -291,107 +333,237 @@ export function PublishedContentView({
           </tbody>
         </table>
       </div>
-    </section>
-  );
-}
 
-export function ReportsView({
-  reports,
-  onResolve,
-}: {
-  reports: AdminReportRecord[];
-  onResolve: (id: string, status: 'resolved' | 'dismissed') => void;
-}) {
-  return (
-    <section className="rounded-2xl bg-white dark:bg-[#161822] border border-gray-200 dark:border-[#374151]/70 overflow-hidden">
-      <div className="px-5 py-4 border-b border-gray-200 dark:border-[#374151]/70 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Flag className="h-4 w-4 text-[#EF4444]" />
-          <h2 className="text-base font-bold text-[#111827] dark:text-white">البلاغات والشكاوى</h2>
-        </div>
-        <span className="text-xs text-[#9CA3AF]">{reports.length} بلاغ</span>
-      </div>
-
-      {reports.length === 0 ? (
-        <div className="py-12 text-center text-sm text-[#9CA3AF]">
-          لا توجد بلاغات واردة حالياً
-        </div>
-      ) : (
-        <div className="divide-y divide-gray-100 dark:divide-[#374151]/40">
-          {reports.map((rep) => {
-            const isOpen = !rep.status || rep.status === 'open';
-            return (
-              <div
-                key={rep.id}
-                className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+      {editing && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div dir="rtl" className="w-full max-w-md rounded-2xl bg-white dark:bg-[#161822] border border-[#374151] p-5 space-y-4">
+            <h3 className="text-base font-bold text-[#111827] dark:text-white">تعديل المنتج المنشور</h3>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="العنوان"
+              className="w-full rounded-xl bg-[#F8F9FC] dark:bg-[#0F0F14] border border-[#374151] px-3 py-2 text-sm"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder="المادة"
+                className="w-full rounded-xl bg-[#F8F9FC] dark:bg-[#0F0F14] border border-[#374151] px-3 py-2 text-sm"
+              />
+              <input
+                type="number"
+                value={price}
+                onChange={(e) => setPrice(Number(e.target.value))}
+                placeholder="السعر"
+                className="w-full rounded-xl bg-[#F8F9FC] dark:bg-[#0F0F14] border border-[#374151] px-3 py-2 text-sm"
+              />
+            </div>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              placeholder="الوصف"
+              className="w-full rounded-xl bg-[#F8F9FC] dark:bg-[#0F0F14] border border-[#374151] px-3 py-2 text-sm"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="rounded-xl border border-[#374151] px-4 py-2 text-xs text-[#9CA3AF]"
               >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-[#111827] dark:text-white">
-                      {rep.reason || 'بلاغ محتوى'}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                        isOpen
-                          ? 'bg-[#EF4444]/15 text-[#EF4444]'
-                          : 'bg-[#22C55E]/15 text-[#22C55E]'
-                      }`}
-                    >
-                      {isOpen ? 'مفتوح' : rep.status === 'resolved' ? 'تمت المعالجة' : 'مغلق'}
-                    </span>
-                  </div>
-                  {(rep.details || rep.notes) && (
-                    <p className="text-xs text-[#9CA3AF]">{rep.details || rep.notes}</p>
-                  )}
-                  <div className="text-[11px] text-[#9CA3AF] font-mono">
-                    {rep.productId || rep.targetId ? `الهدف: ${rep.productId || rep.targetId} • ` : ''}
-                    {formatDateTimeAr(rep.createdAtMillis)}
-                  </div>
-                </div>
-
-                {isOpen && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onResolve(rep.id, 'resolved')}
-                      className="inline-flex items-center gap-1 rounded-xl bg-[#22C55E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#16A34A]"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>تمت المعالجة</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onResolve(rep.id, 'dismissed')}
-                      className="inline-flex items-center gap-1 rounded-xl border border-[#374151] px-3 py-1.5 text-xs font-semibold text-[#9CA3AF] hover:text-white"
-                    >
-                      <XCircle className="h-3.5 w-3.5" />
-                      <span>تجاهل</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                إلغاء
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await onEdit(editing.id, {
+                    title,
+                    subject,
+                    description,
+                    price,
+                    featured: Boolean(editing.featured),
+                  });
+                  setEditing(null);
+                }}
+                className="rounded-xl bg-[#4E8EF7] px-4 py-2 text-xs font-semibold text-white"
+              >
+                حفظ التعديلات
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>
   );
 }
 
-export function UsersDirectoryView({ users }: { users: UserRecord[] }) {
+export function ReportsView({
+  reports,
+  bugReports,
+  onResolve,
+  onResolveBug,
+}: {
+  reports: AdminReportRecord[];
+  bugReports: BugReportRecord[];
+  onResolve: (id: string, status: 'resolved' | 'dismissed') => void;
+  onResolveBug: (id: string) => void;
+}) {
+  return (
+    <div className="space-y-5">
+      <section className="rounded-2xl bg-white dark:bg-[#161822] border border-gray-200 dark:border-[#374151]/70 overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-200 dark:border-[#374151]/70 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Flag className="h-4 w-4 text-[#EF4444]" />
+            <h2 className="text-base font-bold text-[#111827] dark:text-white">بلاغات الأعطال من المستخدمين</h2>
+          </div>
+          <span className="text-xs text-[#9CA3AF]">{bugReports.length} بلاغ</span>
+        </div>
+        {bugReports.length === 0 ? (
+          <div className="py-8 text-center text-sm text-[#9CA3AF]">لا توجد بلاغات أعطال حالياً</div>
+        ) : (
+          <div className="divide-y divide-gray-100 dark:divide-[#374151]/40">
+            {bugReports.map((bug) => {
+              const isOpen = bug.status === 'open';
+              return (
+                <div key={bug.id} className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-[#111827] dark:text-white">{bug.title}</span>
+                      <span className="rounded-full bg-[#4E8EF7]/15 px-2 py-0.5 text-[11px] text-[#4E8EF7]">
+                        {bug.category}
+                      </span>
+                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${isOpen ? 'bg-[#EF4444]/15 text-[#EF4444]' : 'bg-[#22C55E]/15 text-[#22C55E]'}`}>
+                        {isOpen ? 'مفتوح' : 'تم الحل'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#9CA3AF]">{bug.description}</p>
+                    <div className="text-[11px] text-[#9CA3AF] font-mono">
+                      {bug.reporterId} {bug.deviceInfo ? `• ${bug.deviceInfo}` : ''} • {formatDateTimeAr(bug.createdAtMillis)}
+                    </div>
+                  </div>
+                  {isOpen && (
+                    <button
+                      type="button"
+                      onClick={() => onResolveBug(bug.id)}
+                      className="inline-flex items-center gap-1 rounded-xl bg-[#22C55E] px-3 py-1.5 text-xs font-semibold text-white"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>تم الحل</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-2xl bg-white dark:bg-[#161822] border border-gray-200 dark:border-[#374151]/70 overflow-hidden">
+        <div className="px-5 py-4 border-b border-gray-200 dark:border-[#374151]/70 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Flag className="h-4 w-4 text-[#F97316]" />
+            <h2 className="text-base font-bold text-[#111827] dark:text-white">بلاغات المحتوى والمراجعة</h2>
+          </div>
+          <span className="text-xs text-[#9CA3AF]">{reports.length} بلاغ</span>
+        </div>
+
+        {reports.length === 0 ? (
+          <div className="py-10 text-center text-sm text-[#9CA3AF]">لا توجد بلاغات واردة حالياً</div>
+        ) : (
+          <div className="divide-y divide-gray-100 dark:divide-[#374151]/40">
+            {reports.map((rep) => {
+              const isOpen = !rep.status || rep.status === 'open';
+              return (
+                <div
+                  key={rep.id}
+                  className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-[#111827] dark:text-white">
+                        {rep.reason || 'بلاغ محتوى'}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          isOpen
+                            ? 'bg-[#EF4444]/15 text-[#EF4444]'
+                            : 'bg-[#22C55E]/15 text-[#22C55E]'
+                        }`}
+                      >
+                        {isOpen ? 'مفتوح' : rep.status === 'resolved' ? 'تمت المعالجة' : 'مغلق'}
+                      </span>
+                    </div>
+                    {(rep.details || rep.notes) && (
+                      <p className="text-xs text-[#9CA3AF]">{rep.details || rep.notes}</p>
+                    )}
+                    <div className="text-[11px] text-[#9CA3AF] font-mono">
+                      {rep.productId || rep.targetId ? `الهدف: ${rep.productId || rep.targetId} • ` : ''}
+                      {formatDateTimeAr(rep.createdAtMillis)}
+                    </div>
+                  </div>
+
+                  {isOpen && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onResolve(rep.id, 'resolved')}
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#22C55E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#16A34A]"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>تمت المعالجة</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onResolve(rep.id, 'dismissed')}
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#374151] px-3 py-1.5 text-xs font-semibold text-[#9CA3AF] hover:text-white"
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                        <span>تجاهل</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export function UsersDirectoryView({
+  users,
+  onUpdateUser,
+}: {
+  users: UserRecord[];
+  onUpdateUser: (
+    uid: string,
+    updates: Partial<{ role: 'user' | 'admin'; plan: 'free' | 'premium'; coins: number; withdrawableEgp: number; suspended: boolean }>,
+  ) => Promise<void>;
+}) {
   const [queryText, setQueryText] = useState('');
+  const [editingBalanceUser, setEditingBalanceUser] = useState<UserRecord | null>(null);
+  const [coinsInput, setCoinsInput] = useState(0);
+  const [balanceInput, setBalanceInput] = useState(0);
+
   const filtered = users.filter((u) => {
     const q = queryText.trim().toLowerCase();
     if (!q) return true;
-    return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+    return (
+      u.name.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      u.uid.toLowerCase().includes(q)
+    );
   });
 
   return (
     <section className="rounded-2xl bg-white dark:bg-[#161822] border border-gray-200 dark:border-[#374151]/70 overflow-hidden">
       <div className="p-5 border-b border-gray-200 dark:border-[#374151]/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-[#111827] dark:text-white">مستخدمو منصة RCZ</h2>
-          <p className="text-xs text-[#9CA3AF]">إجمالي الحسابات المسجلة: {users.length}</p>
+          <h2 className="text-base font-bold text-[#111827] dark:text-white">إدارة مستخدمي منصة RCZ</h2>
+          <p className="text-xs text-[#9CA3AF]">إجمالي الحسابات المسجلة (Google والبريد): {users.length}</p>
         </div>
         <div className="relative">
           <Search className="h-4 w-4 text-[#9CA3AF] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -413,8 +585,8 @@ export function UsersDirectoryView({ users }: { users: UserRecord[] }) {
               <th className="py-3.5 px-4">البريد الإلكتروني</th>
               <th className="py-3.5 px-4">الخطة</th>
               <th className="py-3.5 px-4">الدور</th>
-              <th className="py-3.5 px-4">RCZ Coins</th>
-              <th className="py-3.5 px-4">تاريخ الانضمام</th>
+              <th className="py-3.5 px-4">Coins / رصيد</th>
+              <th className="py-3.5 px-4">التحكم</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-[#374151]/40">
@@ -426,9 +598,12 @@ export function UsersDirectoryView({ users }: { users: UserRecord[] }) {
               </tr>
             ) : (
               filtered.map((user) => (
-                <tr key={user.uid}>
+                <tr key={user.uid} className={user.suspended ? 'bg-[#EF4444]/5' : ''}>
                   <td className="py-3.5 px-4 font-semibold text-[#111827] dark:text-white">
-                    {user.name}
+                    <div>{user.name || user.email || user.uid}</div>
+                    {user.suspended && (
+                      <span className="text-[10px] text-[#EF4444] font-bold">موقوف</span>
+                    )}
                   </td>
                   <td className="py-3.5 px-4 text-xs text-[#9CA3AF]" dir="ltr">
                     {user.email || '—'}
@@ -455,11 +630,62 @@ export function UsersDirectoryView({ users }: { users: UserRecord[] }) {
                       {user.role}
                     </span>
                   </td>
-                  <td className="py-3.5 px-4 font-semibold text-[#EAB308] tabular-nums">
-                    {user.coins}
+                  <td className="py-3.5 px-4 text-xs tabular-nums">
+                    <div className="font-semibold text-[#EAB308]">{user.coins} Coins</div>
+                    <div className="text-[#22C55E]">{user.withdrawableEgp} جنيه</div>
                   </td>
-                  <td className="py-3.5 px-4 text-xs text-[#9CA3AF]">
-                    {formatDateTimeAr(user.createdAtMillis)}
+                  <td className="py-3.5 px-4">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateUser(user.uid, {
+                            role: user.role === 'admin' ? 'user' : 'admin',
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#4E8EF7]/40 px-2 py-1 text-[11px] font-semibold text-[#4E8EF7]"
+                      >
+                        <Shield className="h-3 w-3" />
+                        <span>{user.role === 'admin' ? 'تعيين مستخدم' : 'ترقية لأدمن'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateUser(user.uid, {
+                            plan: user.plan === 'premium' ? 'free' : 'premium',
+                          })
+                        }
+                        className="rounded-lg border border-[#8B5CF6]/40 px-2 py-1 text-[11px] font-semibold text-[#8B5CF6]"
+                      >
+                        {user.plan === 'premium' ? 'إلغاء Premium' : 'منح Premium'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingBalanceUser(user);
+                          setCoinsInput(user.coins);
+                          setBalanceInput(user.withdrawableEgp);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#EAB308]/40 px-2 py-1 text-[11px] font-semibold text-[#EAB308]"
+                      >
+                        <Coins className="h-3 w-3" />
+                        <span>الأرصدة</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateUser(user.uid, { suspended: !user.suspended })
+                        }
+                        className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${
+                          user.suspended
+                            ? 'bg-[#22C55E]/15 text-[#22C55E]'
+                            : 'bg-[#EF4444]/15 text-[#EF4444]'
+                        }`}
+                      >
+                        <Ban className="h-3 w-3" />
+                        <span>{user.suspended ? 'تفعيل' : 'إيقاف'}</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
@@ -467,15 +693,67 @@ export function UsersDirectoryView({ users }: { users: UserRecord[] }) {
           </tbody>
         </table>
       </div>
+
+      {editingBalanceUser && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div dir="rtl" className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#161822] border border-[#374151] p-5 space-y-4">
+            <h3 className="text-base font-bold text-[#111827] dark:text-white">
+              تعديل أرصدة {editingBalanceUser.name}
+            </h3>
+            <label className="block text-xs text-[#9CA3AF]">
+              RCZ Coins
+              <input
+                type="number"
+                value={coinsInput}
+                onChange={(e) => setCoinsInput(Number(e.target.value))}
+                className="mt-1 w-full rounded-xl bg-[#F8F9FC] dark:bg-[#0F0F14] border border-[#374151] px-3 py-2 text-sm text-white"
+              />
+            </label>
+            <label className="block text-xs text-[#9CA3AF]">
+              الرصيد القابل للسحب (جنيه)
+              <input
+                type="number"
+                value={balanceInput}
+                onChange={(e) => setBalanceInput(Number(e.target.value))}
+                className="mt-1 w-full rounded-xl bg-[#F8F9FC] dark:bg-[#0F0F14] border border-[#374151] px-3 py-2 text-sm text-white"
+              />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingBalanceUser(null)}
+                className="rounded-xl border border-[#374151] px-4 py-2 text-xs text-[#9CA3AF]"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await onUpdateUser(editingBalanceUser.uid, {
+                    coins: Math.max(0, coinsInput),
+                    withdrawableEgp: Math.max(0, balanceInput),
+                  });
+                  setEditingBalanceUser(null);
+                }}
+                className="rounded-xl bg-[#4E8EF7] px-4 py-2 text-xs font-semibold text-white"
+              >
+                حفظ
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
 
 export function AdminSettingsView({
   settings,
+  commissionPercent,
   onSave,
 }: {
   settings: AdminSettingsConfig;
+  commissionPercent: number;
   onSave: (next: AdminSettingsConfig) => Promise<void>;
 }) {
   const [threshold, setThreshold] = useState(settings.plagiarismWarningThreshold);
@@ -488,7 +766,7 @@ export function AdminSettingsView({
     setSaving(true);
     try {
       await onSave({
-        commissionPercent: 13,
+        commissionPercent,
         plagiarismWarningThreshold: Math.max(5, Math.min(90, threshold)),
         autoScanContactInfo: autoContact,
         requireManualPdfReview: manualPdf,
@@ -503,18 +781,18 @@ export function AdminSettingsView({
       <div>
         <h2 className="text-base font-bold text-[#111827] dark:text-white">إعدادات المراجعة والمتجر</h2>
         <p className="text-xs text-[#9CA3AF] mt-1">
-          يتم حفظ التعديلات مباشرة في Firestore وتطبيقها على لوحة المراجعة.
+          يتم حفظ التعديلات مباشرة في Firestore وتطبيقها على لوحة المراجعة. لتعديل الأسعار أو العمولة افتح قسم «التحكم بالتطبيق».
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="rounded-xl bg-[#F8F9FC] dark:bg-[#0F0F14] border border-gray-200 dark:border-[#374151]/60 p-4 flex items-center justify-between">
           <div>
-            <div className="text-sm font-semibold text-[#111827] dark:text-white">نسبة عمولة RCZ</div>
+            <div className="text-sm font-semibold text-[#111827] dark:text-white">نسبة عمولة RCZ الحالية</div>
             <div className="text-xs text-[#9CA3AF]">تُحتسب تلقائياً على جميع مبيعات المتجر</div>
           </div>
           <span className="rounded-xl bg-[#22C55E]/15 px-3 py-1 text-sm font-bold text-[#22C55E]">
-            13%
+            {commissionPercent}%
           </span>
         </div>
 

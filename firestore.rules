@@ -77,12 +77,20 @@ service cloud.firestore {
         stats.todayCards is int && stats.todayCards >= 0 && stats.todayCards <= 100000;
     }
 
+    function activeCommissionPercent() {
+      return (exists(/databases/$(database)/documents/app_config/global) &&
+        ('commissionPercent' in get(/databases/$(database)/documents/app_config/global).data))
+        ? get(/databases/$(database)/documents/app_config/global).data.commissionPercent
+        : 13;
+    }
+
     function isValidUser(data) {
       return data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
         data.email is string && data.email.size() <= 200 &&
         data.plan in ['free', 'premium'] &&
         data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
         data.role in ['user', 'admin'] &&
+        (!('suspended' in data) || data.suspended is bool) &&
         (!('premiumSince' in data) || data.premiumSince == null || data.premiumSince is timestamp) &&
         isValidUserStats(data.stats) &&
         (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500)) &&
@@ -162,10 +170,10 @@ service cloud.firestore {
         (data.amount is int || data.amount is float) && data.amount >= 0 && data.amount <= 100000 &&
         (data.sellerEarnings is int || data.sellerEarnings is float) && data.sellerEarnings >= 0 &&
         (data.rczCommission is int || data.rczCommission is float) && data.rczCommission >= 0 &&
-        (data.sellerEarnings - (data.amount * 0.87)) >= -0.05 &&
-        (data.sellerEarnings - (data.amount * 0.87)) <= 0.05 &&
-        (data.rczCommission - (data.amount * 0.13)) >= -0.05 &&
-        (data.rczCommission - (data.amount * 0.13)) <= 0.05 &&
+        (data.sellerEarnings - (data.amount * ((100.0 - activeCommissionPercent()) / 100.0))) >= -0.05 &&
+        (data.sellerEarnings - (data.amount * ((100.0 - activeCommissionPercent()) / 100.0))) <= 0.05 &&
+        (data.rczCommission - (data.amount * (activeCommissionPercent() / 100.0))) >= -0.05 &&
+        (data.rczCommission - (data.amount * (activeCommissionPercent() / 100.0))) <= 0.05 &&
         data.status in ['pending', 'completed', 'disputed', 'refunded'] &&
         (!('timestamp' in data) || data.timestamp is timestamp) &&
         (!('createdAt' in data) || data.createdAt is timestamp) &&
@@ -203,8 +211,8 @@ service cloud.firestore {
         data.productId is string && isValidId(data.productId) &&
         (data.grossAmount is int || data.grossAmount is float) && data.grossAmount >= 0 && data.grossAmount <= 100000 &&
         (data.amount is int || data.amount is float) && data.amount >= 0 &&
-        (data.amount - (data.grossAmount * 0.87)) >= -0.05 &&
-        (data.amount - (data.grossAmount * 0.87)) <= 0.05 &&
+        (data.amount - (data.grossAmount * ((100.0 - activeCommissionPercent()) / 100.0))) >= -0.05 &&
+        (data.amount - (data.grossAmount * ((100.0 - activeCommissionPercent()) / 100.0))) <= 0.05 &&
         data.createdAt is timestamp;
     }
 
@@ -333,7 +341,7 @@ service cloud.firestore {
 
     function isValidWithdrawal(data) {
       return data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
-        data.amountEgp is int && data.amountEgp >= 50 && data.amountEgp <= 1000000 &&
+        data.amountEgp is int && data.amountEgp >= 1 && data.amountEgp <= 1000000 &&
         data.methodLabel is string && data.methodLabel.size() >= 1 && data.methodLabel.size() <= 80 &&
         data.accountMask is string && data.accountMask.size() >= 2 && data.accountMask.size() <= 80 &&
         data.status in ['pending', 'completed', 'rejected'] &&
@@ -351,17 +359,47 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
-    // 3. Users Collection (read own or admin, write own only except role field)
+    function isValidAppConfig(data) {
+      return (!('appNameAr' in data) || (data.appNameAr is string && data.appNameAr.size() <= 80)) &&
+        (!('appNameEn' in data) || (data.appNameEn is string && data.appNameEn.size() <= 80)) &&
+        (!('taglineAr' in data) || (data.taglineAr is string && data.taglineAr.size() <= 200)) &&
+        (!('taglineEn' in data) || (data.taglineEn is string && data.taglineEn.size() <= 200)) &&
+        (!('appLogoUrl' in data) || (data.appLogoUrl is string && data.appLogoUrl.size() <= 800)) &&
+        (!('splashBannerUrl' in data) || (data.splashBannerUrl is string && data.splashBannerUrl.size() <= 800)) &&
+        (!('monthlyPriceEgp' in data) || (data.monthlyPriceEgp is int && data.monthlyPriceEgp >= 0 && data.monthlyPriceEgp <= 100000)) &&
+        (!('annualPriceEgp' in data) || (data.annualPriceEgp is int && data.annualPriceEgp >= 0 && data.annualPriceEgp <= 100000)) &&
+        (!('commissionPercent' in data) || (data.commissionPercent is int && data.commissionPercent >= 0 && data.commissionPercent <= 50)) &&
+        (!('minWithdrawalEgp' in data) || (data.minWithdrawalEgp is int && data.minWithdrawalEgp >= 1 && data.minWithdrawalEgp <= 100000)) &&
+        (!('freeMaxDecks' in data) || (data.freeMaxDecks is int && data.freeMaxDecks >= 1 && data.freeMaxDecks <= 1000)) &&
+        (!('freeMaxCards' in data) || (data.freeMaxCards is int && data.freeMaxCards >= 1 && data.freeMaxCards <= 100000)) &&
+        (!('welcomeCoins' in data) || (data.welcomeCoins is int && data.welcomeCoins >= 0 && data.welcomeCoins <= 100000)) &&
+        (!('defaultDailyGoal' in data) || (data.defaultDailyGoal is int && data.defaultDailyGoal >= 1 && data.defaultDailyGoal <= 1000));
+    }
+
+    function isValidStarterCard(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+        data.question is string && data.question.size() >= 1 && data.question.size() <= 2000 &&
+        data.answer is string && data.answer.size() >= 1 && data.answer.size() <= 4000 &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 800)) &&
+        (!('deckTitleAr' in data) || (data.deckTitleAr is string && data.deckTitleAr.size() <= 160)) &&
+        (!('deckTitleEn' in data) || (data.deckTitleEn is string && data.deckTitleEn.size() <= 160)) &&
+        (!('active' in data) || data.active is bool) &&
+        data.createdAt is timestamp;
+    }
+
+    // 3. Users Collection (read own or admin, write own except role/suspended, or full admin control)
     match /users/{uid} {
       allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
       allow list: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
 
       allow create: if isValidId(uid) &&
-        isOwner(uid) &&
-        incoming().role == 'user' &&
+        (isOwner(uid) || isAdmin()) &&
+        (incoming().role == 'user' || isAdmin()) &&
+        (!('suspended' in incoming()) || incoming().suspended == false || isAdmin()) &&
         incoming().keys().hasAll(['name', 'email', 'plan', 'coins', 'role', 'stats']) &&
         incoming().keys().hasOnly([
-          'name', 'email', 'plan', 'coins', 'role', 'premiumSince', 'stats',
+          'name', 'email', 'plan', 'coins', 'role', 'suspended', 'premiumSince', 'stats',
           'avatarUrl', 'billingCycle', 'dailyGoal', 'sellerSalesCount',
           'sellerEarningsEgp', 'withdrawableEgp', 'bookmarkedProductIds',
           'purchasedProductIds', 'joinedCompetitionIds', 'createdAt', 'updatedAt'
@@ -369,17 +407,25 @@ service cloud.firestore {
         isValidUser(incoming());
 
       allow update: if isValidId(uid) &&
-        isOwner(uid) &&
-        incoming().role == existing().role &&
         isValidUser(incoming()) &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'plan', 'coins', 'premiumSince', 'stats',
-          'avatarUrl', 'billingCycle', 'dailyGoal', 'sellerSalesCount',
-          'sellerEarningsEgp', 'withdrawableEgp', 'bookmarkedProductIds',
-          'purchasedProductIds', 'joinedCompetitionIds', 'updatedAt'
-        ]);
+        (
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'plan', 'role', 'coins', 'withdrawableEgp', 'sellerSalesCount',
+              'sellerEarningsEgp', 'suspended', 'billingCycle', 'dailyGoal', 'premiumSince', 'updatedAt'
+            ])) ||
+          (isOwner(uid) &&
+            incoming().role == existing().role &&
+            (!('suspended' in existing()) ? (!('suspended' in incoming()) || incoming().suspended == false) : incoming().suspended == existing().suspended) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'plan', 'coins', 'premiumSince', 'stats',
+              'avatarUrl', 'billingCycle', 'dailyGoal', 'sellerSalesCount',
+              'sellerEarningsEgp', 'withdrawableEgp', 'bookmarkedProductIds',
+              'purchasedProductIds', 'joinedCompetitionIds', 'updatedAt'
+            ]))
+        );
 
-      allow delete: if isValidId(uid) && isOwner(uid);
+      allow delete: if isValidId(uid) && (isOwner(uid) || isAdmin());
 
       // User Activity Timeline (supports both /activities and /activity)
       match /activities/{activityId} {
@@ -527,15 +573,15 @@ service cloud.firestore {
       }
     }
 
-    // 4. Decks Collection (read/write own only)
+    // 4. Decks Collection (read/write own or admin)
     match /decks/{deckId} {
-      allow get: if isValidId(deckId) && isSignedIn() && existing().ownerId == request.auth.uid;
-      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isValidId(deckId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
 
       allow create: if isValidId(deckId) &&
         isSignedIn() &&
-        incoming().ownerId == request.auth.uid &&
-        (!('aiGenerated' in incoming()) || !incoming().aiGenerated || isPremiumUser(request.auth.uid)) &&
+        (incoming().ownerId == request.auth.uid || isAdmin()) &&
+        (!('aiGenerated' in incoming()) || !incoming().aiGenerated || isPremiumUser(request.auth.uid) || isAdmin()) &&
         incoming().keys().hasAll([
           'name', 'subject', 'color', 'ownerId', 'cardCount', 'masteredCount', 'createdAt', 'lastStudied'
         ]) &&
@@ -547,7 +593,7 @@ service cloud.firestore {
 
       allow update: if isValidId(deckId) &&
         isSignedIn() &&
-        existing().ownerId == request.auth.uid &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
         incoming().ownerId == existing().ownerId &&
         incoming().createdAt == existing().createdAt &&
         isValidDeck(incoming()) &&
@@ -555,21 +601,22 @@ service cloud.firestore {
           'name', 'subject', 'color', 'cardCount', 'masteredCount', 'dueToday', 'lastStudied', 'updatedAt'
         ]);
 
-      allow delete: if isValidId(deckId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow delete: if isValidId(deckId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
     }
 
-    // 5. Cards Collection (read/write own deck owner only)
+    // 5. Cards Collection (read/write own deck owner or admin)
     match /cards/{cardId} {
       allow get: if isValidId(cardId) && isSignedIn() && (
+        isAdmin() ||
         ('ownerId' in existing() && existing().ownerId == request.auth.uid) ||
         isDeckOwner(existing().deckId)
       );
-      allow list: if isSignedIn() && ('ownerId' in resource.data && resource.data.ownerId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && ('ownerId' in resource.data && resource.data.ownerId == request.auth.uid));
 
       allow create: if isValidId(cardId) &&
         isSignedIn() &&
-        (!('ownerId' in incoming()) || incoming().ownerId == request.auth.uid) &&
-        isDeckOwner(incoming().deckId) &&
+        (!('ownerId' in incoming()) || incoming().ownerId == request.auth.uid || isAdmin()) &&
+        (isDeckOwner(incoming().deckId) || isAdmin()) &&
         incoming().keys().hasAll([
           'deckId', 'question', 'answer', 'imageUrl', 'interval', 'easeFactor', 'dueDate', 'createdAt'
         ]) &&
@@ -581,7 +628,7 @@ service cloud.firestore {
 
       allow update: if isValidId(cardId) &&
         isSignedIn() &&
-        isDeckOwner(existing().deckId) &&
+        (isDeckOwner(existing().deckId) || isAdmin()) &&
         incoming().deckId == existing().deckId &&
         incoming().createdAt == existing().createdAt &&
         (!('ownerId' in existing()) || incoming().ownerId == existing().ownerId) &&
@@ -590,7 +637,7 @@ service cloud.firestore {
           'question', 'answer', 'imageUrl', 'interval', 'easeFactor', 'dueDate', 'updatedAt'
         ]);
 
-      allow delete: if isValidId(cardId) && isSignedIn() && isDeckOwner(existing().deckId);
+      allow delete: if isValidId(cardId) && isSignedIn() && (isDeckOwner(existing().deckId) || isAdmin());
     }
 
     // 6. Marketplace Collection (published: read all; pending/rejected: seller or admin; write own only or admin review)
@@ -605,9 +652,9 @@ service cloud.firestore {
       allow create: if isValidId(productId) &&
         isSignedIn() &&
         incoming().sellerId == request.auth.uid &&
-        incoming().status == 'pending' &&
+        (incoming().status == 'pending' || isAdmin()) &&
         incoming().rejectionReason == null &&
-        incoming().publishedAt == null &&
+        (incoming().publishedAt == null || isAdmin()) &&
         incoming().salesCount == 0 &&
         incoming().keys().hasAll([
           'title', 'subject', 'description', 'price', 'sellerId', 'coverUrl', 'fileUrl',
@@ -628,8 +675,9 @@ service cloud.firestore {
         isValidMarketplaceProduct(incoming()) &&
         (
           (isAdmin() &&
-            incoming().status in ['published', 'rejected'] &&
+            incoming().status in ['pending', 'published', 'rejected'] &&
             incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'subject', 'description', 'price', 'coverUrl',
               'status', 'rejectionReason', 'publishedAt', 'featured', 'updatedAt'
             ])) ||
           (existing().sellerId == request.auth.uid &&
@@ -1024,6 +1072,28 @@ service cloud.firestore {
       allow delete: if isValidId(reportId) && isSignedIn() && (
         existing().reporterId == request.auth.uid || isAdmin()
       );
+    }
+
+    // 18. Global App Config (public read so branding/maintenance loads everywhere, admin-only write)
+    match /app_config/{configId} {
+      allow get, list: if isValidId(configId);
+
+      allow create, update: if isValidId(configId) &&
+        isAdmin() &&
+        isValidAppConfig(incoming());
+
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    // 19. Admin-Managed Starter Cards (readable by signed-in users, full write by admin)
+    match /starter_cards/{cardId} {
+      allow get, list: if isSignedIn();
+
+      allow create, update: if isValidId(cardId) &&
+        isAdmin() &&
+        isValidStarterCard(incoming());
+
+      allow delete: if isValidId(cardId) && isAdmin();
     }
   }
 }

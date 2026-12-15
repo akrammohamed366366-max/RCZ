@@ -36,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -52,6 +51,7 @@ import com.example.model.ActivityEvent
 import com.example.model.SellerBadge
 import com.example.ui.components.ThemeToggleButton
 import com.example.ui.components.toColor
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.state.RczUiState
 import com.example.ui.theme.LocalRczColors
 import java.text.NumberFormat
@@ -72,6 +72,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val numberFormatter = remember { NumberFormat.getNumberInstance(Locale.US) }
     var dialogBadge by remember { mutableStateOf<AchievementBadge?>(null) }
     var showEditNameDialog by remember { mutableStateOf(false) }
@@ -84,6 +85,8 @@ fun ProfileScreen(
         }
     }
 
+    val displayFullName = state.profile.fullName.ifBlank { strings.guestStudentName }
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -92,7 +95,6 @@ fun ProfileScreen(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        // PROFILE HEADER
         item {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -115,7 +117,7 @@ fun ProfileScreen(
                             modifier = Modifier.testTag("profile_google_signin_button"),
                         ) {
                             Text(
-                                text = "تسجيل الدخول بـ Google",
+                                text = strings.signInWithGoogleCta,
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = colors.primary,
                             )
@@ -132,7 +134,6 @@ fun ProfileScreen(
                     }
                 }
 
-                // Centered 80dp CircleAvatar + edit overlay IconButton (bottom right)
                 Box(
                     modifier = Modifier
                         .size(86.dp)
@@ -140,7 +141,7 @@ fun ProfileScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     ProfileCircleAvatar(
-                        fullName = state.profile.fullName,
+                        fullName = displayFullName,
                         avatarUrl = state.profile.avatarUrl,
                         isUploading = state.isUploadingAvatar,
                         modifier = Modifier
@@ -168,20 +169,19 @@ fun ProfileScreen(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .size(32.dp)
-                            .shadow(4.dp, CircleShape)
                             .background(colors.brandBlue, CircleShape)
+                            .border(1.5.dp, colors.surface, CircleShape)
                             .testTag("edit_profile_avatar_button"),
                     ) {
                         Icon(
                             imageVector = Icons.Filled.CameraAlt,
-                            contentDescription = "تغيير الصورة الشخصية",
+                            contentDescription = strings.editProfile,
                             tint = colors.onBrandBlue,
                             modifier = Modifier.size(16.dp),
                         )
                     }
                 }
 
-                // Username bold 22sp (tap to rename)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -192,7 +192,7 @@ fun ProfileScreen(
                         .testTag("profile_username_button"),
                 ) {
                     Text(
-                        text = state.profile.fullName,
+                        text = displayFullName,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.onSurface,
@@ -201,25 +201,18 @@ fun ProfileScreen(
                     )
                     Icon(
                         imageVector = Icons.Filled.Edit,
-                        contentDescription = "تعديل الاسم",
+                        contentDescription = strings.editProfile,
                         tint = colors.onSurfaceMuted,
                         modifier = Modifier.size(16.dp),
                     )
                 }
 
-                // Plan Badge: FREE outlined #374151 or PREMIUM filled #8B5CF6 with glow shadow
                 if (state.profile.isPremium) {
                     Surface(
                         color = colors.premiumViolet,
                         shape = CircleShape,
-                        modifier = Modifier
-                            .shadow(
-                                elevation = 14.dp,
-                                shape = CircleShape,
-                                ambientColor = colors.premiumViolet,
-                                spotColor = colors.premiumViolet,
-                            )
-                            .testTag("profile_plan_badge"),
+                        border = BorderStroke(1.dp, colors.onPremiumViolet.copy(alpha = 0.25f)),
+                        modifier = Modifier.testTag("profile_plan_badge"),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
@@ -233,7 +226,7 @@ fun ProfileScreen(
                                 modifier = Modifier.size(15.dp),
                             )
                             Text(
-                                text = "PREMIUM",
+                                text = strings.premiumLabel,
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = colors.onPremiumViolet,
                             )
@@ -247,7 +240,7 @@ fun ProfileScreen(
                         modifier = Modifier.testTag("profile_plan_badge"),
                     ) {
                         Text(
-                            text = if (state.isSignedIn) "FREE" else "GUEST • FREE",
+                            text = if (state.isSignedIn) strings.freeLabel else "GUEST • ${strings.freeLabel}",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.onSurfaceMuted,
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
@@ -276,7 +269,7 @@ fun ProfileScreen(
                         icon = Icons.Filled.Style,
                         iconTint = colors.brandBlue,
                         value = numberFormatter.format(state.profile.totalCardsStudied),
-                        label = "إجمالي البطاقات",
+                        label = strings.totalCardsStat,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -285,8 +278,8 @@ fun ProfileScreen(
                     ProfileStatCard(
                         icon = Icons.Filled.LocalFireDepartment,
                         iconTint = colors.streakOrange,
-                        value = "${state.profile.longestStreakDays} يوم",
-                        label = "أطول Streak",
+                        value = "${state.profile.longestStreakDays} ${strings.daysUnit}",
+                        label = strings.longestStreakStat,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -304,7 +297,7 @@ fun ProfileScreen(
                         icon = Icons.Filled.Star,
                         iconTint = colors.coinGold,
                         value = "${state.profile.accuracyPercent}%",
-                        label = "دقة الإجابة",
+                        label = strings.accuracyStat,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -314,7 +307,7 @@ fun ProfileScreen(
                         icon = Icons.Filled.EmojiEvents,
                         iconTint = colors.successGreen,
                         value = numberFormatter.format(state.profile.competitionWins),
-                        label = "انتصارات",
+                        label = strings.winsStat,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -324,11 +317,11 @@ fun ProfileScreen(
             }
         }
 
-        // BADGES SECTION "الإنجازات"
+        // BADGES SECTION
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "الإنجازات",
+                    text = strings.badgesTitle,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                 )
@@ -340,6 +333,7 @@ fun ProfileScreen(
                     items(state.badges, key = { it.id }) { badge ->
                         val earned = badge.unlocked
                         val accentColor = badge.accent.toColor()
+                        val badgeTitle = localizedBadgeTitle(badge, strings.isArabic)
                         Surface(
                             color = colors.surfaceSubtle,
                             shape = RoundedCornerShape(14.dp),
@@ -370,7 +364,7 @@ fun ProfileScreen(
                                 ) {
                                     Icon(
                                         imageVector = badgeIconFor(badge.id),
-                                        contentDescription = badge.title,
+                                        contentDescription = badgeTitle,
                                         tint = if (earned) accentColor else colors.onSurfaceMuted,
                                         modifier = Modifier
                                             .size(24.dp)
@@ -378,7 +372,7 @@ fun ProfileScreen(
                                     )
                                 }
                                 Text(
-                                    text = badge.title,
+                                    text = badgeTitle,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = if (earned) FontWeight.Bold else FontWeight.Medium,
                                     ),
@@ -394,8 +388,8 @@ fun ProfileScreen(
             }
         }
 
-        // SELLER SECTION (show ONLY if user has listings)
-        if (state.myListings.isNotEmpty()) {
+        // SELLER SECTION (only when user has listings or earnings)
+        if (state.myListings.isNotEmpty() || state.profile.sellerSalesCount > 0 || state.profile.sellerEarningsEgp > 0) {
             item {
                 val (badgeLabel, badgeTint) = sellerBadgeDisplay(state.profile.sellerBadge)
                 OutlinedCard(
@@ -426,7 +420,7 @@ fun ProfileScreen(
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Text(
-                                    text = "أنا بائع",
+                                    text = strings.sellerDashboardTitle,
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = colors.onSurface,
                                 )
@@ -467,7 +461,7 @@ fun ProfileScreen(
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Text(
-                                    text = "إجمالي المبيعات: ${numberFormatter.format(state.profile.sellerSalesCount)}",
+                                    text = "${strings.totalSalesStat}: ${numberFormatter.format(state.profile.sellerSalesCount)}",
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                     color = colors.onSurface,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -479,7 +473,7 @@ fun ProfileScreen(
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Text(
-                                    text = "الأرباح: ${numberFormatter.format(state.profile.sellerEarningsEgp)} جنيه",
+                                    text = "${strings.totalEarningsStat}: ${numberFormatter.format(state.profile.sellerEarningsEgp)} ${strings.currencyEgp}",
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                     color = colors.successGreen,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -500,7 +494,7 @@ fun ProfileScreen(
                                 .testTag("manage_products_button"),
                         ) {
                             Text(
-                                text = "إدارة منتجاتي (${state.myListings.size})",
+                                text = "${strings.manageMyListings} (${state.myListings.size})",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             )
                         }
@@ -509,12 +503,12 @@ fun ProfileScreen(
             }
         }
 
-        // RECENT ACTIVITY (last 5 activities)
+        // RECENT ACTIVITY
         item {
             val recentActivities = state.activities.take(5)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "النشاط الأخير",
+                    text = strings.recentActivityTitle,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                 )
@@ -527,7 +521,7 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = "لا يوجد نشاط مسجل بعد — ابدأ بمراجعة بطاقاتك اليوم!",
+                            text = strings.noActivityYet,
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceMuted,
                             modifier = Modifier.padding(14.dp),
@@ -564,7 +558,7 @@ fun ProfileScreen(
                             .testTag("profile_upgrade_premium_button"),
                     ) {
                         Text(
-                            text = "ترقية لـ Premium",
+                            text = strings.upgradeToPremium,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                         )
                     }
@@ -580,7 +574,7 @@ fun ProfileScreen(
                         .testTag("profile_settings_button"),
                 ) {
                     Text(
-                        text = "إعدادات الحساب",
+                        text = strings.settingsButton,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurface,
                     )
@@ -604,7 +598,7 @@ fun ProfileScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "لوحة إدارة المحتوى (RCZ Admin)",
+                            text = strings.adminPanelCta,
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.brandBlue,
                         )
@@ -619,7 +613,7 @@ fun ProfileScreen(
                             .testTag("profile_logout_button"),
                     ) {
                         Text(
-                            text = "تسجيل الخروج",
+                            text = strings.signOutButton,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.dangerRed,
                         )
@@ -635,7 +629,7 @@ fun ProfileScreen(
                             .testTag("profile_signin_footer_button"),
                     ) {
                         Text(
-                            text = "تسجيل الدخول بحساب Google للمزامنة",
+                            text = strings.signInWithGoogleCta,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.brandBlue,
                         )
@@ -645,9 +639,11 @@ fun ProfileScreen(
         }
     }
 
-    // Badge Details Dialog
     dialogBadge?.let { badge ->
         val accentColor = badge.accent.toColor()
+        val badgeTitle = localizedBadgeTitle(badge, strings.isArabic)
+        val badgeDesc = localizedBadgeDesc(badge, strings.isArabic)
+        val badgeCondition = localizedBadgeCondition(badge, strings.isArabic)
         AlertDialog(
             onDismissRequest = { dialogBadge = null },
             containerColor = colors.surfaceSubtle,
@@ -664,7 +660,7 @@ fun ProfileScreen(
                 ) {
                     Icon(
                         imageVector = badgeIconFor(badge.id),
-                        contentDescription = badge.title,
+                        contentDescription = badgeTitle,
                         tint = if (badge.unlocked) accentColor else colors.onSurfaceMuted,
                         modifier = Modifier
                             .size(28.dp)
@@ -674,7 +670,7 @@ fun ProfileScreen(
             },
             title = {
                 Text(
-                    text = badge.title,
+                    text = badgeTitle,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                     textAlign = TextAlign.Center,
@@ -691,14 +687,18 @@ fun ProfileScreen(
                         shape = CircleShape,
                     ) {
                         Text(
-                            text = if (badge.unlocked) "مكتسب ✓" else "غير مكتسب بعد",
+                            text = if (badge.unlocked) {
+                                if (strings.isArabic) "مكتسب ✓" else "Earned ✓"
+                            } else {
+                                if (strings.isArabic) "غير مكتسب بعد" else "Locked"
+                            },
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = if (badge.unlocked) colors.successGreen else colors.onSurfaceMuted,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                         )
                     }
                     Text(
-                        text = badge.description,
+                        text = badgeDesc,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceMuted,
                         textAlign = TextAlign.Center,
@@ -710,7 +710,7 @@ fun ProfileScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = "كيف تكسبها: ${badge.condition}",
+                            text = "${strings.howToEarnPrefix} $badgeCondition",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                             color = colors.onSurface,
                             modifier = Modifier.padding(10.dp),
@@ -723,7 +723,7 @@ fun ProfileScreen(
                     onClick = { dialogBadge = null },
                     modifier = Modifier.testTag("badge_dialog_close_button"),
                 ) {
-                    Text("إغلاق", color = colors.brandBlue, fontWeight = FontWeight.Bold)
+                    Text(strings.close, color = colors.brandBlue, fontWeight = FontWeight.Bold)
                 }
             },
         )
@@ -734,12 +734,12 @@ fun ProfileScreen(
         AlertDialog(
             onDismissRequest = { showEditNameDialog = false },
             containerColor = colors.surfaceSubtle,
-            title = { Text("تعديل الاسم", style = MaterialTheme.typography.titleMedium, color = colors.onSurface) },
+            title = { Text(strings.editProfile, style = MaterialTheme.typography.titleMedium, color = colors.onSurface) },
             text = {
                 OutlinedTextField(
                     value = nameInput,
                     onValueChange = { nameInput = it },
-                    label = { Text("الاسم الكامل") },
+                    label = { Text(strings.fullName) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -755,15 +755,48 @@ fun ProfileScreen(
                         contentColor = colors.onBrandBlue,
                     ),
                 ) {
-                    Text("حفظ")
+                    Text(strings.save)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showEditNameDialog = false }) {
-                    Text("إلغاء", color = colors.onSurfaceMuted)
+                    Text(strings.cancel, color = colors.onSurfaceMuted)
                 }
             },
         )
+    }
+}
+
+private fun localizedBadgeTitle(badge: AchievementBadge, isArabic: Boolean): String {
+    if (isArabic) return badge.title
+    return when (badge.id) {
+        "b-streak7" -> "7-Day Streak"
+        "b-acc85" -> "High Accuracy"
+        "b-wins10" -> "10 Victories"
+        "b-first-sale" -> "First Sale"
+        else -> badge.title
+    }
+}
+
+private fun localizedBadgeDesc(badge: AchievementBadge, isArabic: Boolean): String {
+    if (isArabic) return badge.description
+    return when (badge.id) {
+        "b-streak7" -> "Study consistently every single day"
+        "b-acc85" -> "Achieve 85%+ answer accuracy across sessions"
+        "b-wins10" -> "Win 10 quiz battles or tournaments"
+        "b-first-sale" -> "Complete your first study note sale"
+        else -> badge.description
+    }
+}
+
+private fun localizedBadgeCondition(badge: AchievementBadge, isArabic: Boolean): String {
+    if (isArabic) return badge.condition
+    return when (badge.id) {
+        "b-streak7" -> "Study 7 consecutive days"
+        "b-acc85" -> "Reach 85% accuracy or higher"
+        "b-wins10" -> "Win 10 battles"
+        "b-first-sale" -> "Publish & sell a note on the Marketplace"
+        else -> badge.condition
     }
 }
 
@@ -880,11 +913,11 @@ private fun ActivityTimelineRow(
     val (icon, tint) = remember(activity.description) {
         val text = activity.description
         when {
-            text.contains("بيع") || text.contains("شراء") || text.contains("متجر") || text.contains("أرسلت") ->
+            text.contains("بيع") || text.contains("شراء") || text.contains("متجر") || text.contains("أرسلت") || text.contains("Purchase", true) ->
                 Icons.Filled.ShoppingBag to colors.successGreen
-            text.contains("مسابقة") || text.contains("فوز") || text.contains("تحدي") || text.contains("بطولة") ->
+            text.contains("مسابقة") || text.contains("فوز") || text.contains("تحدي") || text.contains("بطولة") || text.contains("Win", true) ->
                 Icons.Filled.EmojiEvents to colors.coinGold
-            text.contains("بطاقة") || text.contains("مذاكرة") || text.contains("مراجعة") || text.contains("امتحان") ->
+            text.contains("بطاقة") || text.contains("مذاكرة") || text.contains("مراجعة") || text.contains("امتحان") || text.contains("Study", true) ->
                 Icons.AutoMirrored.Filled.MenuBook to colors.brandBlue
             else -> Icons.Filled.History to colors.onSurfaceMuted
         }

@@ -34,11 +34,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.ExamQuestion
 import com.example.model.TopicBreakdown
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.*
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-private const val EXAM_TOTAL_SECONDS = 585 // 09:45
+private const val EXAM_TOTAL_SECONDS = 585
 
 @Composable
 fun ExamModeScreen(
@@ -47,25 +48,41 @@ fun ExamModeScreen(
     onCompleteExam: (correctCount: Int, wrongCount: Int, scorePercent: Int, elapsedSeconds: Int) -> Unit,
     onExit: () -> Unit,
 ) {
-    val bgSurface = ExamSurface // #12121A
+    val strings = LocalAppStrings.current
+    val bgSurface = ExamSurface
     val cardSurface = DarkSurfaceSubtle
-    val borderCol = DarkBorder // #374151
+    val borderCol = DarkBorder
     val textPrimary = DarkOnSurface
     val textMuted = DarkOnSurfaceMuted
 
-    val safeQuestions = remember(questions, deckId) {
-        questions.ifEmpty {
-            listOf(
-                ExamQuestion(
-                    id = "fallback-1",
-                    question = "لا توجد أسئلة متاحة حالياً لهذا الـ Deck.",
-                    options = listOf("مراجعة البطاقات", "العودة", "تحديث", "خيار إضافي"),
-                    correctIndex = 0,
-                    topic = "عام",
-                    explanation = "أضف بطاقتين على الأقل إلى الـ Deck لتوليد اختبار تلقائي.",
-                ),
+    if (questions.isEmpty()) {
+        BackHandler { onExit() }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(bgSurface)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(24.dp)
+                .testTag("exam_empty_screen"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = strings.noExamQuestions,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = textPrimary,
+                textAlign = TextAlign.Center,
             )
+            Spacer(modifier = Modifier.height(20.dp))
+            Button(
+                onClick = onExit,
+                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue, contentColor = Color.White),
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Text(strings.exitExam)
+            }
         }
+        return
     }
 
     var qIdx by remember(deckId) { mutableIntStateOf(0) }
@@ -79,9 +96,9 @@ fun ExamModeScreen(
     fun finishExamNow() {
         if (!resultSubmitted) {
             resultSubmitted = true
-            val total = safeQuestions.size.coerceAtLeast(1)
-            val correctCount = safeQuestions.indices.count { i ->
-                selectedAnswers[i] == safeQuestions[i].correctIndex
+            val total = questions.size.coerceAtLeast(1)
+            val correctCount = questions.indices.count { i ->
+                selectedAnswers[i] == questions[i].correctIndex
             }
             val wrongCount = total - correctCount
             val scorePercent = (correctCount * 100) / total
@@ -101,14 +118,11 @@ fun ExamModeScreen(
         resultSubmitted = false
     }
 
-    // System back disabled during active exam; allowed in results & review mode
     BackHandler(enabled = true) {
         when {
             showReviewMode -> showReviewMode = false
             showResults -> onExit()
-            else -> {
-                // Intentionally disabled during active exam
-            }
+            else -> Unit
         }
     }
 
@@ -126,7 +140,7 @@ fun ExamModeScreen(
 
     if (showResults && showReviewMode) {
         ExamReviewModeView(
-            questions = safeQuestions,
+            questions = questions,
             selectedAnswers = selectedAnswers,
             bgSurface = bgSurface,
             cardSurface = cardSurface,
@@ -139,9 +153,9 @@ fun ExamModeScreen(
     }
 
     if (showResults) {
-        val total = safeQuestions.size.coerceAtLeast(1)
-        val correctCount = safeQuestions.indices.count { i ->
-            selectedAnswers[i] == safeQuestions[i].correctIndex
+        val total = questions.size.coerceAtLeast(1)
+        val correctCount = questions.indices.count { i ->
+            selectedAnswers[i] == questions[i].correctIndex
         }
         val wrongCount = total - correctCount
         val scorePercent = (correctCount * 100) / total
@@ -154,10 +168,10 @@ fun ExamModeScreen(
             else -> DangerRed
         }
 
-        val topicBreakdowns = remember(selectedAnswers.toMap(), safeQuestions) {
-            safeQuestions.groupBy { it.topic }.map { (topic, qs) ->
+        val topicBreakdowns = remember(selectedAnswers.toMap(), questions) {
+            questions.groupBy { it.topic }.map { (topic, qs) ->
                 val ok = qs.count { q ->
-                    val idx = safeQuestions.indexOf(q)
+                    val idx = questions.indexOf(q)
                     selectedAnswers[idx] == q.correctIndex
                 }
                 val pct = (ok * 100) / qs.size.coerceAtLeast(1)
@@ -177,13 +191,12 @@ fun ExamModeScreen(
         ) {
             item {
                 Text(
-                    text = "نتيجة الامتحان",
+                    text = strings.examResultTitle,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = textPrimary,
                 )
             }
 
-            // Custom Canvas CircularProgressBar
             item {
                 Box(
                     modifier = Modifier
@@ -216,9 +229,9 @@ fun ExamModeScreen(
                         )
                         Text(
                             text = when {
-                                scorePercent > 80 -> "أداء ممتاز"
-                                scorePercent >= 60 -> "أداء جيد"
-                                else -> "يحتاج مراجعة"
+                                scorePercent > 80 -> strings.excellentPerf
+                                scorePercent >= 60 -> strings.goodPerf
+                                else -> strings.needsReviewPerf
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = textMuted,
@@ -227,7 +240,6 @@ fun ExamModeScreen(
                 }
             }
 
-            // Stats Column
             item {
                 Surface(
                     color = cardSurface,
@@ -240,17 +252,17 @@ fun ExamModeScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         ExamStatLine(
-                            text = "إجابات صح: $correctCount",
+                            text = "${strings.correctAnswers}: $correctCount",
                             color = SuccessGreen,
                         )
                         HorizontalDivider(color = borderCol.copy(alpha = 0.6f))
                         ExamStatLine(
-                            text = "إجابات غلط: $wrongCount",
+                            text = "${strings.wrongAnswers}: $wrongCount",
                             color = DangerRed,
                         )
                         HorizontalDivider(color = borderCol.copy(alpha = 0.6f))
                         ExamStatLine(
-                            text = "الوقت: $elapsedStr",
+                            text = "${strings.timeMetric}: $elapsedStr",
                             color = textPrimary,
                         )
                     }
@@ -259,14 +271,13 @@ fun ExamModeScreen(
 
             item {
                 Text(
-                    text = "تفصيل الدرجات حسب الموضوع",
+                    text = strings.topicBreakdownTitle,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = textPrimary,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
 
-            // Subject Breakdown (LazyColumn items: topic -> accuracy %)
             items(topicBreakdowns, key = { it.topic }) { item ->
                 val barColor = when {
                     item.percent > 80 -> SuccessGreen
@@ -316,7 +327,6 @@ fun ExamModeScreen(
                 }
             }
 
-            // Row Buttons: راجع الإجابات / اعمل امتحان تاني
             item {
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(
@@ -333,7 +343,7 @@ fun ExamModeScreen(
                             .testTag("exam_review_answers_button"),
                     ) {
                         Text(
-                            text = "راجع الإجابات",
+                            text = strings.reviewAnswers,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = BrandBlue,
                             maxLines = 1,
@@ -354,7 +364,7 @@ fun ExamModeScreen(
                             .testTag("exam_retake_button"),
                     ) {
                         Text(
-                            text = "اعمل امتحان تاني",
+                            text = strings.retakeExam,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -372,7 +382,7 @@ fun ExamModeScreen(
                         .testTag("exam_exit_button"),
                 ) {
                     Text(
-                        text = "العودة",
+                        text = strings.exitExam,
                         style = MaterialTheme.typography.bodyMedium,
                         color = textMuted,
                     )
@@ -382,7 +392,7 @@ fun ExamModeScreen(
         return
     }
 
-    val currentQuestion = safeQuestions[qIdx]
+    val currentQuestion = questions[qIdx]
     val timerUrgent = secondsLeft < 60
     val timerText = String.format(Locale.US, "%02d:%02d", secondsLeft / 60, secondsLeft % 60)
 
@@ -395,7 +405,6 @@ fun ExamModeScreen(
             .testTag("exam_mode_screen"),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // TopAppBar: Left/Start Counter, Center Large Timer, Right/End Exam Mode Badge, No Back Button
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -406,7 +415,7 @@ fun ExamModeScreen(
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     Text(
-                        text = "السؤال ${qIdx + 1} من ${safeQuestions.size}",
+                        text = "${strings.questionCounterPrefix} ${qIdx + 1} / ${questions.size}",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                         color = textMuted,
                         maxLines = 1,
@@ -423,7 +432,7 @@ fun ExamModeScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Timer,
-                        contentDescription = "الوقت المتبقي",
+                        contentDescription = strings.timeLeftDesc,
                         tint = if (timerUrgent) DangerRed else BrandBlue,
                         modifier = Modifier.size(22.dp),
                     )
@@ -458,7 +467,7 @@ fun ExamModeScreen(
                                 modifier = Modifier.size(14.dp),
                             )
                             Text(
-                                text = "Exam Mode",
+                                text = strings.examMode,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = PremiumViolet,
                                 maxLines = 1,
@@ -469,7 +478,7 @@ fun ExamModeScreen(
             }
 
             LinearProgressIndicator(
-                progress = { (qIdx + 1).toFloat() / safeQuestions.size.toFloat() },
+                progress = { (qIdx + 1).toFloat() / questions.size.toFloat() },
                 color = BrandBlue,
                 trackColor = borderCol,
                 modifier = Modifier
@@ -479,7 +488,6 @@ fun ExamModeScreen(
             )
         }
 
-        // Question Card + 4 Answer Options
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -548,12 +556,11 @@ fun ExamModeScreen(
             }
         }
 
-        // Next Button appears below after selection
         if (selectedOptionIndex != null) {
             Button(
                 onClick = {
                     selectedAnswers[qIdx] = selectedOptionIndex!!
-                    if (qIdx + 1 >= safeQuestions.size) {
+                    if (qIdx + 1 >= questions.size) {
                         finishExamNow()
                     } else {
                         qIdx++
@@ -571,7 +578,7 @@ fun ExamModeScreen(
                     .testTag("exam_next_button"),
             ) {
                 Text(
-                    text = if (qIdx + 1 >= safeQuestions.size) "إنهاء الامتحان" else "التالي",
+                    text = if (qIdx + 1 >= questions.size) strings.finishExam else strings.next,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                 )
             }
@@ -605,6 +612,7 @@ private fun ExamReviewModeView(
     textMuted: Color,
     onBackToResults: () -> Unit,
 ) {
+    val strings = LocalAppStrings.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -627,12 +635,12 @@ private fun ExamReviewModeView(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = "العودة للنتائج",
+                    contentDescription = strings.back,
                     tint = textPrimary,
                 )
             }
             Text(
-                text = "مراجعة الإجابات",
+                text = strings.reviewAnswers,
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = textPrimary,
             )
@@ -700,14 +708,14 @@ private fun ExamReviewModeView(
                                     if (isCorrect) {
                                         Icon(
                                             imageVector = Icons.Outlined.CheckCircle,
-                                            contentDescription = "إجابة صحيحة",
+                                            contentDescription = strings.correctAnswers,
                                             tint = SuccessGreen,
                                             modifier = Modifier.size(18.dp),
                                         )
                                     } else if (isWrongChosen) {
                                         Icon(
                                             imageVector = Icons.Outlined.Cancel,
-                                            contentDescription = "إجابة خاطئة",
+                                            contentDescription = strings.wrongAnswers,
                                             tint = DangerRed,
                                             modifier = Modifier.size(18.dp),
                                         )
@@ -724,7 +732,7 @@ private fun ExamReviewModeView(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
-                                    text = "التفسير: ${q.explanation}",
+                                    text = "${strings.explanationPrefix} ${q.explanation}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = textMuted,
                                     modifier = Modifier.padding(10.dp),

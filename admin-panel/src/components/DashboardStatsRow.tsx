@@ -4,6 +4,7 @@ import { formatCurrencyEgp } from '../lib/adminService';
 interface DashboardStatsRowProps {
   todaySalesEgp: number;
   todayCommissionEgp: number;
+  commissionPercent: number;
   pendingCount: number;
   newUsersToday: number;
 }
@@ -11,6 +12,7 @@ interface DashboardStatsRowProps {
 export function DashboardStatsRow({
   todaySalesEgp,
   todayCommissionEgp,
+  commissionPercent,
   pendingCount,
   newUsersToday,
 }: DashboardStatsRowProps) {
@@ -26,7 +28,7 @@ export function DashboardStatsRow({
     {
       label: 'عمولة RCZ اليوم',
       value: formatCurrencyEgp(todayCommissionEgp),
-      sub: '13% صافي عمولة المنصة',
+      sub: `${commissionPercent}% صافي عمولة المنصة`,
       icon: Coins,
       accent: 'text-[#22C55E]',
       badgeBg: 'bg-[#22C55E]/15 text-[#22C55E]',

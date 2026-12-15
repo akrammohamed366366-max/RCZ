@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.RczBackButton
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.state.RczUiState
 import com.example.ui.theme.LocalRczColors
 
@@ -62,10 +63,15 @@ fun BugReportScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
-    val categories = remember {
-        listOf("المذاكرة والبطاقات", "المتجر والمدفوعات", "المسابقات", "الأداء والتطبيق", "أخرى")
+    val strings = LocalAppStrings.current
+    val categories = remember(strings.isArabic) {
+        if (strings.isArabic) {
+            listOf("المذاكرة والبطاقات", "المتجر والمدفوعات", "المسابقات", "الأداء والتطبيق", "أخرى")
+        } else {
+            listOf("Study & Flashcards", "Marketplace & Payments", "Competitions", "Performance & UI", "Other")
+        }
     }
-    var selectedCategory by remember { mutableStateOf(categories.first()) }
+    var selectedCategory by remember(categories) { mutableStateOf(categories.first()) }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var includeDeviceInfo by remember { mutableStateOf(true) }
@@ -82,7 +88,7 @@ fun BugReportScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "الإبلاغ عن مشكلة",
+                        text = strings.bugReportTitle,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -90,7 +96,7 @@ fun BugReportScreen(
                 navigationIcon = {
                     RczBackButton(
                         onClick = onBack,
-                        contentDescription = "رجوع",
+                        contentDescription = strings.back,
                         modifier = Modifier.testTag("bug_report_back_button"),
                     )
                 },
@@ -114,7 +120,7 @@ fun BugReportScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
-                    text = "نوع المشكلة",
+                    text = strings.bugCategoryLabel,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                 )
@@ -135,7 +141,7 @@ fun BugReportScreen(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("عنوان المشكلة") },
+                    label = { Text(strings.bugTitleLabel) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
@@ -146,7 +152,7 @@ fun BugReportScreen(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("تفاصيل المشكلة وخطوات حدوثها") },
+                    label = { Text(strings.bugDescLabel) },
                     minLines = 4,
                     maxLines = 6,
                     shape = RoundedCornerShape(14.dp),
@@ -162,7 +168,7 @@ fun BugReportScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "إرفاق معلومات الجهاز",
+                            text = strings.includeDeviceInfoLabel,
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurface,
                         )
@@ -211,7 +217,7 @@ fun BugReportScreen(
                         )
                     } else {
                         Text(
-                            text = "إرسال البلاغ",
+                            text = strings.sendBugReport,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         )
                     }

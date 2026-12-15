@@ -1,6 +1,7 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import type { AiModerationCheck, MarketplaceItem } from '../types/admin';
 
 export interface FirebaseRuntimeConfig {
@@ -70,6 +71,7 @@ export interface FirebaseHandles {
   app: FirebaseApp;
   auth: Auth;
   db: Firestore;
+  storage: FirebaseStorage;
   googleProvider: GoogleAuthProvider;
   config: FirebaseRuntimeConfig;
 }
@@ -91,9 +93,10 @@ export function initFirebaseHandles(config: FirebaseRuntimeConfig): FirebaseHand
         });
   const auth = getAuth(app);
   const db = getFirestore(app, config.databaseId);
+  const storage = getStorage(app);
   const googleProvider = new GoogleAuthProvider();
   googleProvider.setCustomParameters({ prompt: 'select_account' });
-  cachedHandles = { app, auth, db, googleProvider, config };
+  cachedHandles = { app, auth, db, storage, googleProvider, config };
   return cachedHandles;
 }
 

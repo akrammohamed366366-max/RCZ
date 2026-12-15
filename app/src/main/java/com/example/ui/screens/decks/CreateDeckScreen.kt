@@ -28,6 +28,8 @@ import com.example.model.Flashcard
 import com.example.ui.components.RczBackButton
 import com.example.ui.components.ThemeToggleButton
 import com.example.ui.components.toColor
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.localizeSubject
 import com.example.ui.theme.LocalRczColors
 
 private data class CardDraft(
@@ -46,6 +48,7 @@ fun CreateDeckScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     var title by remember { mutableStateOf("") }
     var subject by remember { mutableStateOf("أحياء") }
     var selectedAccent by remember { mutableStateOf(DeckAccent.BLUE) }
@@ -66,7 +69,7 @@ fun CreateDeckScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "إنشاء Deck يدوياً",
+                        text = strings.newDeckManual,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -97,8 +100,10 @@ fun CreateDeckScreen(
                             title = it
                             if (titleError != null) titleError = null
                         },
-                        label = { Text("اسم الـ Deck") },
-                        placeholder = { Text("مثال: تشريح الجهاز العصبي") },
+                        label = { Text(strings.deckTitleLabel) },
+                        placeholder = {
+                            Text(if (strings.isArabic) "مثال: تشريح الجهاز العصبي" else "e.g. Nervous System Anatomy")
+                        },
                         isError = titleError != null,
                         supportingText = titleError?.let { msg -> { Text(msg, color = colors.dangerRed) } },
                         singleLine = true,
@@ -115,9 +120,9 @@ fun CreateDeckScreen(
                     )
 
                     OutlinedTextField(
-                        value = subject,
+                        value = localizeSubject(subject, strings.isArabic),
                         onValueChange = { subject = it },
-                        label = { Text("المادة الدراسية") },
+                        label = { Text(strings.subjectLabel) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -132,12 +137,12 @@ fun CreateDeckScreen(
                     )
 
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(quickSubjects) { item ->
+                        items(quickSubjects, key = { it }) { item ->
                             val selected = subject == item
                             FilterChip(
                                 selected = selected,
                                 onClick = { subject = item },
-                                label = { Text(item) },
+                                label = { Text(localizeSubject(item, strings.isArabic)) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = colors.brandBlue.copy(alpha = 0.16f),
                                     selectedLabelColor = colors.brandBlue,
@@ -151,7 +156,7 @@ fun CreateDeckScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "لون المجموعة",
+                        text = strings.accentColorLabel,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -193,7 +198,7 @@ fun CreateDeckScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "البطاقات (${drafts.size})",
+                        text = "${strings.cardsSectionTitle} (${drafts.size})",
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -216,7 +221,7 @@ fun CreateDeckScreen(
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("إضافة بطاقة", color = colors.brandBlue)
+                        Text(strings.addCard, color = colors.brandBlue)
                     }
                 }
             }
@@ -238,7 +243,7 @@ fun CreateDeckScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "بطاقة ${index + 1}",
+                                text = "${strings.cardsCountLabel} ${index + 1}",
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                 color = colors.brandBlue,
                             )
@@ -249,7 +254,7 @@ fun CreateDeckScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = "حذف البطاقة",
+                                        contentDescription = strings.delete,
                                         tint = colors.dangerRed,
                                     )
                                 }
@@ -258,14 +263,14 @@ fun CreateDeckScreen(
                         OutlinedTextField(
                             value = draft.question,
                             onValueChange = { q -> drafts[index] = draft.copy(question = q) },
-                            label = { Text("السؤال") },
+                            label = { Text(strings.questionLabel) },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         OutlinedTextField(
                             value = draft.answer,
                             onValueChange = { a -> drafts[index] = draft.copy(answer = a) },
-                            label = { Text("الإجابة") },
+                            label = { Text(strings.answerLabel) },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -277,7 +282,7 @@ fun CreateDeckScreen(
                 Button(
                     onClick = {
                         if (title.trim().isEmpty()) {
-                            titleError = "أدخل اسم الـ Deck"
+                            titleError = if (strings.isArabic) "أدخل اسم المجموعة" else "Enter deck title"
                             return@Button
                         }
                         val now = System.currentTimeMillis()
@@ -303,7 +308,7 @@ fun CreateDeckScreen(
                         .testTag("save_created_deck_button"),
                 ) {
                     Text(
-                        text = "حفظ الـ Deck",
+                        text = strings.saveDeckButton,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                     )
                 }

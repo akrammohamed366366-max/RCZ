@@ -27,6 +27,8 @@ import com.example.model.AdminSubmission
 import com.example.model.SubmissionStatus
 import com.example.ui.components.RczNetworkImage
 import com.example.ui.components.ThemeToggleButton
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.localizeSubject
 import com.example.ui.theme.LocalRczColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,6 +45,7 @@ fun MyListingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     var selectedFilter by remember { mutableStateOf<SubmissionStatus?>(null) }
     var listingToDelete by remember { mutableStateOf<AdminSubmission?>(null) }
 
@@ -59,7 +62,7 @@ fun MyListingsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "إدارة منتجاتي",
+                        text = strings.myListingsTitle,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -71,7 +74,7 @@ fun MyListingsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "رجوع",
+                            contentDescription = strings.back,
                             tint = colors.onSurface,
                         )
                     }
@@ -89,7 +92,7 @@ fun MyListingsScreen(
                 containerColor = colors.brandBlue,
                 contentColor = colors.onBrandBlue,
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("بيع محتوى جديد", fontWeight = FontWeight.Bold) },
+                text = { Text(strings.sellNewContent, fontWeight = FontWeight.Bold) },
                 modifier = Modifier.testTag("my_listings_add_button"),
             )
         },
@@ -104,13 +107,13 @@ fun MyListingsScreen(
         ) {
             item {
                 val filterOptions = listOf<Pair<SubmissionStatus?, String>>(
-                    null to "الكل (${listings.size})",
-                    SubmissionStatus.APPROVED to "منشور (${listings.count { it.status == SubmissionStatus.APPROVED }})",
-                    SubmissionStatus.PENDING to "قيد المراجعة (${listings.count { it.status == SubmissionStatus.PENDING }})",
-                    SubmissionStatus.REJECTED to "مرفوض (${listings.count { it.status == SubmissionStatus.REJECTED }})",
+                    null to "${strings.filterAll} (${listings.size})",
+                    SubmissionStatus.APPROVED to "${strings.filterApproved} (${listings.count { it.status == SubmissionStatus.APPROVED }})",
+                    SubmissionStatus.PENDING to "${strings.filterPending} (${listings.count { it.status == SubmissionStatus.PENDING }})",
+                    SubmissionStatus.REJECTED to "${strings.filterRejected} (${listings.count { it.status == SubmissionStatus.REJECTED }})",
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(filterOptions) { (status, label) ->
+                    items(filterOptions, key = { it.first?.name ?: "ALL" }) { (status, label) ->
                         val selected = selectedFilter == status
                         FilterChip(
                             selected = selected,
@@ -154,7 +157,7 @@ fun MyListingsScreen(
                                 modifier = Modifier.size(40.dp),
                             )
                             Text(
-                                text = "لا توجد منتجات في هذا التصنيف",
+                                text = strings.noListingsInFilter,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = colors.onSurface,
                             )
@@ -166,7 +169,7 @@ fun MyListingsScreen(
                                 ),
                                 shape = RoundedCornerShape(12.dp),
                             ) {
-                                Text("ارفع أول محتوى للبيع", fontWeight = FontWeight.Bold)
+                                Text(strings.uploadFirstListing, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -174,9 +177,9 @@ fun MyListingsScreen(
             } else {
                 items(filteredListings, key = { it.id }) { item ->
                     val statusMeta = when (item.status) {
-                        SubmissionStatus.APPROVED -> Triple("منشور", colors.successGreen, true)
-                        SubmissionStatus.PENDING -> Triple("قيد المراجعة", colors.streakOrange, false)
-                        SubmissionStatus.REJECTED -> Triple("مرفوض", colors.dangerRed, false)
+                        SubmissionStatus.APPROVED -> Triple(strings.filterApproved, colors.successGreen, true)
+                        SubmissionStatus.PENDING -> Triple(strings.filterPending, colors.streakOrange, false)
+                        SubmissionStatus.REJECTED -> Triple(strings.filterRejected, colors.dangerRed, false)
                     }
                     Surface(
                         color = colors.surfaceSubtle,
@@ -232,7 +235,7 @@ fun MyListingsScreen(
                                             )
                                         }
                                         Text(
-                                            text = item.subject,
+                                            text = localizeSubject(item.subject, strings.isArabic),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = colors.onSurfaceMuted,
                                         )
@@ -242,13 +245,13 @@ fun MyListingsScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Text(
-                                            text = "${item.priceEgp} جنيه",
+                                            text = "${item.priceEgp} ${strings.currencyEgp}",
                                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                             color = colors.successGreen,
                                         )
                                         if (item.status == SubmissionStatus.APPROVED) {
                                             Text(
-                                                text = "${item.salesCount} مبيعة",
+                                                text = "${item.salesCount} ${strings.salesSuffix}",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = colors.onSurfaceMuted,
                                             )
@@ -269,7 +272,7 @@ fun MyListingsScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.DeleteOutline,
-                                            contentDescription = "حذف المنتج",
+                                            contentDescription = strings.delete,
                                             tint = colors.dangerRed,
                                         )
                                     }
@@ -283,7 +286,7 @@ fun MyListingsScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(
-                                        text = "سبب الرفض: ${item.rejectReason}",
+                                        text = "${strings.rejectionReasonPrefix} ${item.rejectReason}",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = colors.dangerRed,
                                         modifier = Modifier.padding(10.dp),
@@ -301,7 +304,7 @@ fun MyListingsScreen(
                                         .height(40.dp),
                                 ) {
                                     Text(
-                                        text = "عرض في المتجر",
+                                        text = strings.viewInMarketplace,
                                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                         color = colors.brandBlue,
                                     )
@@ -320,14 +323,14 @@ fun MyListingsScreen(
             containerColor = colors.surfaceSubtle,
             title = {
                 Text(
-                    text = "حذف المنتج",
+                    text = strings.deleteListingTitle,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = colors.onSurface,
                 )
             },
             text = {
                 Text(
-                    text = "هل تريد حذف «${target.title}» من المتجر نهائياً؟",
+                    text = "${strings.deleteListingConfirm} (${target.title})",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceMuted,
                 )
@@ -343,12 +346,12 @@ fun MyListingsScreen(
                         contentColor = colors.onBrandBlue,
                     ),
                 ) {
-                    Text("حذف")
+                    Text(strings.delete)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { listingToDelete = null }) {
-                    Text("إلغاء", color = colors.onSurfaceMuted)
+                    Text(strings.cancel, color = colors.onSurfaceMuted)
                 }
             },
         )

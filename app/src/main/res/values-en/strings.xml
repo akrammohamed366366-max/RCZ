@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">RCZ</string>
+    <string name="splash_logo">RCZ</string>
+    <string name="splash_tagline">Study smart. Excel with confidence.</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Start Now</string>
+    <string name="onboarding_slide1_title">Study Smarter</string>
+    <string name="onboarding_slide1_subtitle">Smart flashcards that adapt to your pace using spaced repetition</string>
+    <string name="onboarding_slide2_title">Compete &amp; Win</string>
+    <string name="onboarding_slide2_subtitle">Challenge peers in quiz battles and win real rewards</string>
+    <string name="onboarding_slide3_title">Buy &amp; Sell Notes</string>
+    <string name="onboarding_slide3_subtitle">Access top study notes or turn your own into real income</string>
+    <string name="auth_tab_login">Log In</string>
+    <string name="auth_tab_register">Sign Up</string>
+    <string name="auth_full_name">Full Name</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_confirm_password">Confirm Password</string>
+    <string name="auth_forgot_password">Forgot Password?</string>
+    <string name="auth_divider_or">OR</string>
+    <string name="auth_google_continue">Continue with Google</string>
+    <string name="auth_apple_continue">Continue with Apple</string>
+    <string name="auth_guest_continue">Continue Free Without Account</string>
+    <string name="plan_title">Choose Your Plan</string>
+    <string name="plan_subtitle">Start free or unlock everything</string>
+    <string name="plan_free_badge">Free</string>
+    <string name="plan_free_cta">Start Free</string>
+    <string name="plan_premium_badge">Most Popular</string>
+    <string name="plan_premium_price">29 EGP / month</string>
+    <string name="plan_premium_cta">Start Premium</string>
+    <string name="plan_skip">Skip Now</string>
+</resources>

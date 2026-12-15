@@ -48,6 +48,8 @@ import coil.compose.AsyncImage
 import com.example.firebase.AuthManager
 import com.example.ui.components.RczBackButton
 import com.example.ui.components.ThemeToggleButton
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.localizeSubject
 import com.example.ui.theme.LocalRczColors
 import java.util.Locale
 
@@ -87,9 +89,12 @@ fun UploadSellScreen(
         fileUrl: String?,
         onSuccess: () -> Unit,
     ) -> Unit,
+    commissionPercent: Int = 13,
+    languageCode: String = "ar",
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -122,8 +127,10 @@ fun UploadSellScreen(
         onResetUploadState()
     }
 
+    val safeCommission = commissionPercent.coerceIn(0, 50)
+    val sellerSharePercent = 100 - safeCommission
     val numericPrice = priceText.toDoubleOrNull() ?: 0.0
-    val netEarnings = numericPrice * 0.87
+    val netEarnings = numericPrice * (sellerSharePercent / 100.0)
     val formattedEarnings = remember(netEarnings) { String.format(Locale.US, "%.2f", netEarnings) }
 
     val coverPickerLauncher = rememberLauncherForActivityResult(
@@ -140,6 +147,7 @@ fun UploadSellScreen(
                     context = context,
                     credentialManager = credentialManager,
                     scope = scope,
+                    languageCode = languageCode,
                     onAuthSuccess = {
                         isAuthenticating = false
                         onUploadCover(uri)
@@ -150,7 +158,7 @@ fun UploadSellScreen(
                     },
                     onAuthCancelled = {
                         isAuthenticating = false
-                        authError = "يجب تسجيل الدخول بحساب Google لرفع صورة الغلاف."
+                        authError = strings.mustSignInFirst
                     },
                 )
             }
@@ -163,14 +171,14 @@ fun UploadSellScreen(
         if (uri != null) {
             val meta = resolvePickedFileMeta(context, uri)
             if (meta.sizeBytes > MAX_FILE_SIZE_BYTES) {
-                fileSizeError = "حجم الملف (${formatFileSize(meta.sizeBytes)}) يتجاوز الحد الأقصى 50MB."
+                fileSizeError = "${strings.fileTooLargeError} (${formatFileSize(meta.sizeBytes)})"
                 selectedFileName = null
                 selectedFileSizeLabel = null
                 return@rememberLauncherForActivityResult
             }
             fileSizeError = null
             selectedFileName = meta.name
-            selectedFileSizeLabel = if (meta.sizeBytes > 0L) formatFileSize(meta.sizeBytes) else "جاهز للرفع"
+            selectedFileSizeLabel = if (meta.sizeBytes > 0L) formatFileSize(meta.sizeBytes) else strings.readyToUpload
             if (isSignedIn) {
                 onUploadFile(uri, meta.name)
             } else {
@@ -179,6 +187,7 @@ fun UploadSellScreen(
                     context = context,
                     credentialManager = credentialManager,
                     scope = scope,
+                    languageCode = languageCode,
                     onAuthSuccess = {
                         isAuthenticating = false
                         onUploadFile(uri, meta.name)
@@ -189,7 +198,7 @@ fun UploadSellScreen(
                     },
                     onAuthCancelled = {
                         isAuthenticating = false
-                        authError = "يجب تسجيل الدخول بحساب Google لرفع الملف."
+                        authError = strings.mustSignInFirst
                     },
                 )
             }
@@ -230,21 +239,21 @@ fun UploadSellScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = "تم الإرسال للمراجعة",
+                            contentDescription = strings.sentForReviewTitle,
                             tint = colors.successGreen,
                             modifier = Modifier.size(56.dp),
                         )
                     }
 
                     Text(
-                        text = "اتبعت للمراجعة بنجاح!",
+                        text = strings.sentForReviewTitle,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                         textAlign = TextAlign.Center,
                     )
 
                     Text(
-                        text = "الإدارة هتراجع محتواك خلال 24-48 ساعة",
+                        text = strings.sentForReviewSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceMuted,
                         textAlign = TextAlign.Center,
@@ -264,7 +273,7 @@ fun UploadSellScreen(
                         .testTag("upload_done_button"),
                 ) {
                     Text(
-                        text = "متابعة",
+                        text = strings.continueLabel,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     )
                 }
@@ -294,9 +303,9 @@ fun UploadSellScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.weight(1f),
                     ) {
-                        RczBackButton(onClick = onBack, contentDescription = "الرجوع")
+                        RczBackButton(onClick = onBack, contentDescription = strings.back)
                         Text(
-                            text = "ارفع محتواك للبيع",
+                            text = strings.uploadSellTitle,
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             color = colors.onSurface,
                             maxLines = 1,
@@ -308,7 +317,7 @@ fun UploadSellScreen(
 
                 StepIndicatorRow(
                     currentStep = currentStep,
-                    steps = listOf("التفاصيل", "الملف", "المراجعة"),
+                    steps = listOf(strings.stepDetails, strings.stepFile, strings.stepReview),
                 )
             }
         },
@@ -330,7 +339,7 @@ fun UploadSellScreen(
                             .height(50.dp)
                             .testTag("upload_prev_button"),
                     ) {
-                        Text("السابق", color = colors.onSurface)
+                        Text(strings.previous, color = colors.onSurface)
                     }
                 }
 
@@ -357,7 +366,7 @@ fun UploadSellScreen(
                                 .testTag("upload_next_button"),
                         ) {
                             Text(
-                                text = "التالي",
+                                text = strings.next,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             )
                         }
@@ -382,7 +391,7 @@ fun UploadSellScreen(
                                 .testTag("upload_next_button"),
                         ) {
                             Text(
-                                text = "التالي",
+                                text = strings.next,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             )
                         }
@@ -414,6 +423,7 @@ fun UploadSellScreen(
                                         context = context,
                                         credentialManager = credentialManager,
                                         scope = scope,
+                                        languageCode = languageCode,
                                         onAuthSuccess = {
                                             isAuthenticating = false
                                             submitNow()
@@ -424,7 +434,7 @@ fun UploadSellScreen(
                                         },
                                         onAuthCancelled = {
                                             isAuthenticating = false
-                                            authError = "يجب تسجيل الدخول بحساب Google لإرسال المحتوى للمراجعة."
+                                            authError = strings.mustSignInFirst
                                         },
                                     )
                                 }
@@ -447,7 +457,7 @@ fun UploadSellScreen(
                                 )
                             } else {
                                 Text(
-                                    text = if (isAuthenticating) "جاري تسجيل الدخول..." else "أرسل للمراجعة",
+                                    text = if (isAuthenticating) strings.loading else strings.sendForReview,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                 )
                             }
@@ -470,18 +480,17 @@ fun UploadSellScreen(
         ) {
             when (currentStep) {
                 0 -> {
-                    // STEP 1 — Details
                     OutlinedTextField(
                         value = title,
                         onValueChange = {
                             title = it
                             if (titleError && it.trim().isNotEmpty()) titleError = false
                         },
-                        label = { Text("عنوان المحتوى") },
-                        placeholder = { Text("مثال: ملخص الكيمياء العضوية") },
+                        label = { Text(strings.contentTitleLabel) },
+                        placeholder = { Text(strings.contentTitlePlaceholder) },
                         isError = titleError,
                         supportingText = if (titleError) {
-                            { Text("عنوان المحتوى مطلوب") }
+                            { Text(strings.contentTitleRequired) }
                         } else {
                             null
                         },
@@ -503,10 +512,10 @@ fun UploadSellScreen(
                         onExpandedChange = { subjectExpanded = !subjectExpanded },
                     ) {
                         OutlinedTextField(
-                            value = subject,
+                            value = localizeSubject(subject, strings.isArabic),
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("المادة") },
+                            label = { Text(strings.subjectLabel) },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = subjectExpanded) },
                             shape = RoundedCornerShape(12.dp),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -527,7 +536,7 @@ fun UploadSellScreen(
                         ) {
                             subjects.forEach { item ->
                                 DropdownMenuItem(
-                                    text = { Text(item, color = colors.onSurface) },
+                                    text = { Text(localizeSubject(item, strings.isArabic), color = colors.onSurface) },
                                     onClick = {
                                         subject = item
                                         subjectExpanded = false
@@ -540,8 +549,8 @@ fun UploadSellScreen(
                     OutlinedTextField(
                         value = description,
                         onValueChange = { description = it },
-                        label = { Text("وصف مختصر") },
-                        placeholder = { Text("اشرح للطلاب محتوى الملخص أو المجموعة...") },
+                        label = { Text(strings.shortDescriptionLabel) },
+                        placeholder = { Text(strings.shortDescriptionLabel) },
                         minLines = 4,
                         maxLines = 4,
                         shape = RoundedCornerShape(12.dp),
@@ -567,11 +576,11 @@ fun UploadSellScreen(
                                     }
                                 }
                             },
-                            label = { Text("السعر (جنيه)") },
-                            placeholder = { Text("مثال: 50") },
+                            label = { Text(strings.priceEgpLabel) },
+                            placeholder = { Text("50") },
                             isError = priceError,
                             supportingText = if (priceError) {
-                                { Text("يرجى إدخال سعر صحيح (1 جنيه على الأقل)") }
+                                { Text(strings.priceRequiredError) }
                             } else {
                                 null
                             },
@@ -597,13 +606,13 @@ fun UploadSellScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "ستستلم: $formattedEarnings جنيه",
+                                text = "${strings.youWillReceivePrefix} $formattedEarnings ${strings.currencyEgp}",
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                 color = colors.successGreen,
                                 modifier = Modifier.testTag("seller_earnings_text"),
                             )
                             Text(
-                                text = "عمولة RCZ: 13%",
+                                text = "${strings.rczCommissionLabel} $safeCommission%",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.onSurfaceMuted,
                             )
@@ -612,9 +621,8 @@ fun UploadSellScreen(
                 }
 
                 1 -> {
-                    // STEP 2 — File Upload
                     Text(
-                        text = "صورة الغلاف",
+                        text = strings.coverImageTitle,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -641,7 +649,7 @@ fun UploadSellScreen(
                         if (selectedCoverUri != null || uploadCoverUrl != null) {
                             AsyncImage(
                                 model = selectedCoverUri ?: uploadCoverUrl,
-                                contentDescription = "معاينة صورة الغلاف",
+                                contentDescription = strings.coverImageTitle,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -654,7 +662,7 @@ fun UploadSellScreen(
                                     .padding(horizontal = 10.dp, vertical = 4.dp),
                             ) {
                                 Text(
-                                    text = if (uploadCoverUrl != null) "تم رفع الغلاف ✓" else "تغيير الغلاف",
+                                    text = if (uploadCoverUrl != null) strings.coverUploaded else strings.changeCover,
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = if (uploadCoverUrl != null) colors.successGreen else colors.onSurface,
                                 )
@@ -666,17 +674,17 @@ fun UploadSellScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.AddPhotoAlternate,
-                                    contentDescription = "اختر صورة الغلاف",
+                                    contentDescription = strings.pickCoverImage,
                                     tint = colors.brandBlue,
                                     modifier = Modifier.size(34.dp),
                                 )
                                 Text(
-                                    text = "اضغط لاختيار صورة الغلاف",
+                                    text = strings.pickCoverImage,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                     color = colors.onSurface,
                                 )
                                 Text(
-                                    text = "PNG أو JPG عبر معرض الصور",
+                                    text = strings.coverFormatsHint,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.onSurfaceMuted,
                                 )
@@ -687,7 +695,7 @@ fun UploadSellScreen(
                     if (isUploadingCover) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = "جاري رفع صورة الغلاف... ${(uploadCoverProgress * 100).toInt()}%",
+                                text = "${strings.loading} ${(uploadCoverProgress * 100).toInt()}%",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.brandBlue,
                             )
@@ -705,7 +713,7 @@ fun UploadSellScreen(
                     }
 
                     Text(
-                        text = "ملف المحتوى",
+                        text = strings.contentFileTitle,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -733,20 +741,20 @@ fun UploadSellScreen(
                         ) {
                             Icon(
                                 imageVector = if (selectedFileName != null) Icons.Filled.Description else Icons.Filled.CloudUpload,
-                                contentDescription = "ارفع الملف هنا",
+                                contentDescription = strings.uploadFileHere,
                                 tint = if (uploadFileUrl != null) colors.successGreen else colors.brandBlue,
                                 modifier = Modifier.size(36.dp),
                             )
                             Text(
-                                text = selectedFileName ?: "ارفع الملف هنا",
+                                text = selectedFileName ?: strings.uploadFileHere,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                 color = colors.onSurface,
                                 textAlign = TextAlign.Center,
                             )
                             Text(
                                 text = selectedFileSizeLabel?.let { size ->
-                                    if (uploadFileUrl != null) "$size • تم الرفع بنجاح ✓" else size
-                                } ?: "PDF أو أي ملف دراسي • الحد الأقصى 50MB",
+                                    if (uploadFileUrl != null) "$size ✓" else size
+                                } ?: strings.fileLimitHint,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (uploadFileUrl != null) colors.successGreen else colors.onSurfaceMuted,
                                 textAlign = TextAlign.Center,
@@ -757,7 +765,7 @@ fun UploadSellScreen(
                     if (isUploadingFile) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = "جاري رفع الملف إلى Firebase Storage... ${(uploadFileProgress * 100).toInt()}%",
+                                text = "${strings.loading} ${(uploadFileProgress * 100).toInt()}%",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.brandBlue,
                             )
@@ -793,7 +801,6 @@ fun UploadSellScreen(
                 }
 
                 else -> {
-                    // STEP 3 — Review & Agreement
                     OutlinedCard(
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, colors.border),
@@ -807,13 +814,13 @@ fun UploadSellScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(
-                                text = "ملخص المحتوى",
+                                text = strings.contentSummaryTitle,
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = colors.onSurface,
                             )
-                            SummaryRow("العنوان:", title.ifBlank { "بدون عنوان" })
-                            SummaryRow("المادة:", subject)
-                            SummaryRow("السعر:", "${numericPrice.toInt()} جنيه")
+                            SummaryRow("${strings.contentTitleLabel}:", title.ifBlank { "-" })
+                            SummaryRow("${strings.subjectLabel}:", localizeSubject(subject, strings.isArabic))
+                            SummaryRow("${strings.priceEgpLabel}:", "${numericPrice.toInt()} ${strings.currencyEgp}")
                             HorizontalDivider(thickness = 1.dp, color = colors.border)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -821,12 +828,12 @@ fun UploadSellScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "ستستلم $formattedEarnings جنيه",
+                                    text = "${strings.youWillReceivePrefix} $formattedEarnings ${strings.currencyEgp}",
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                     color = colors.successGreen,
                                 )
                                 Text(
-                                    text = "بعد خصم 13% عمولة",
+                                    text = "${strings.rczCommissionLabel} $safeCommission%",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.onSurfaceMuted,
                                 )
@@ -851,17 +858,26 @@ fun UploadSellScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                text = "اتفاقية البائعين في منصة RCZ",
+                                text = strings.sellerAgreementTitle,
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                 color = colors.onSurface,
                             )
                             Text(
-                                text = """
-                                    1. ملكية المحتوى: أقر بأن الملفات والملخصات المرفوعة من إعدادي الأصلي ولا تنتهك حقوق النشر أو الملكية الفكرية لأي جهة أو مؤلف آخر.
-                                    2. منع مشاركة بيانات التواصل: يُمنع منعاً باتاً إدراج أرقام هواتف أو روابط تواصل خارجية أو طلب تحويلات مالية خارج منصة RCZ داخل الملفات أو الوصف.
-                                    3. العمولة والأرباح: تحصل منصة RCZ على عمولة 13% من كل عملية بيع لتغطية الاستضافة والمراجعة والدفع الإلكتروني، ويُتاح سحب أرباحك (87%) بعد انتهاء مهلة ضمان الاسترداد (48 ساعة).
-                                    4. سياسة الحظر: تحتفظ إدارة RCZ بالحق في رفض أو حذف أي محتوى مخالف أو منسوخ، وتجميد أو حظر الحساب نهائياً عند مخالفة هذه الشروط.
-                                """.trimIndent(),
+                                text = if (strings.isArabic) {
+                                    """
+                                        1. ملكية المحتوى: أقر بأن الملفات والملخصات المرفوعة من إعدادي الأصلي ولا تنتهك حقوق النشر أو الملكية الفكرية لأي جهة.
+                                        2. منع مشاركة بيانات التواصل: يُمنع إدراج أرقام هواتف أو روابط تواصل خارجية أو طلب تحويلات مالية خارج منصة RCZ.
+                                        3. العمولة والأرباح: تحصل منصة RCZ على عمولة $safeCommission% من كل عملية بيع ويُضاف صافي الأرباح ($sellerSharePercent%) إلى رصيدك القابل للسحب.
+                                        4. سياسة المراجعة: تحتفظ إدارة RCZ بالحق في قبول أو رفض أو حذف أي محتوى مخالف.
+                                    """.trimIndent()
+                                } else {
+                                    """
+                                        1. Ownership: I confirm all uploaded notes and decks are original work and do not infringe copyright.
+                                        2. No Off-Platform Links: Sharing phone numbers, external payment links, or off-platform contact details is prohibited.
+                                        3. Commission & Payouts: RCZ applies a $safeCommission% platform fee; $sellerSharePercent% net revenue is credited to your withdrawable balance.
+                                        4. Moderation: RCZ Admins reserve the right to reject or remove any non-compliant listing.
+                                    """.trimIndent()
+                                },
                                 style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
                                 color = colors.onSurfaceMuted,
                             )
@@ -884,7 +900,7 @@ fun UploadSellScreen(
                             modifier = Modifier.testTag("agree_terms_checkbox"),
                         )
                         Text(
-                            text = "أوافق على الشروط والأحكام",
+                            text = strings.agreeToTerms,
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurface,
                         )
@@ -947,7 +963,7 @@ private fun StepIndicatorRow(
                     if (isCompleted) {
                         Icon(
                             imageVector = Icons.Filled.Check,
-                            contentDescription = "مكتمل",
+                            contentDescription = null,
                             tint = colors.onBrandBlue,
                             modifier = Modifier.size(16.dp),
                         )

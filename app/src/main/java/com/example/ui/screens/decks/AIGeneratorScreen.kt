@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.RczBackButton
 import com.example.ui.components.ThemeToggleButton
+import com.example.ui.i18n.LocalAppStrings
+import com.example.ui.i18n.localizeSubject
 import com.example.ui.theme.LocalRczColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,6 +34,7 @@ fun AIGeneratorScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     var topic by remember { mutableStateOf("") }
     var subject by remember { mutableStateOf("أحياء") }
     var notes by remember { mutableStateOf("") }
@@ -52,7 +55,7 @@ fun AIGeneratorScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = "إنشاء بالـ AI",
+                            text = strings.aiGeneratorTitle,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.onSurface,
                         )
@@ -61,7 +64,7 @@ fun AIGeneratorScreen(
                             shape = CircleShape,
                         ) {
                             Text(
-                                text = "Premium",
+                                text = strings.premiumLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = colors.onPremiumViolet,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -107,12 +110,16 @@ fun AIGeneratorScreen(
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "مولّد البطاقات الذكي",
+                                text = strings.aiGeneratorTitle,
                                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                                 color = colors.onSurface,
                             )
                             Text(
-                                text = "اكتب اسم الدرس أو الصق ملخص المحاضرة ليقوم الذكاء الاصطناعي بإنشاء بطاقات استذكار دقيقة.",
+                                text = if (strings.isArabic) {
+                                    "اكتب اسم الدرس أو الصق ملخص المحاضرة ليقوم الذكاء الاصطناعي بإنشاء بطاقات استذكار دقيقة."
+                                } else {
+                                    "Enter a topic or paste your lecture notes and AI will generate focused study flashcards."
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.onSurfaceMuted,
                             )
@@ -129,8 +136,10 @@ fun AIGeneratorScreen(
                             topic = it
                             if (topicError != null) topicError = null
                         },
-                        label = { Text("عنوان الدرس أو الموضوع") },
-                        placeholder = { Text("مثال: الأعصاب القحفية الاثني عشر") },
+                        label = { Text(strings.aiTopicLabel) },
+                        placeholder = {
+                            Text(if (strings.isArabic) "مثال: الأعصاب القحفية الاثني عشر" else "e.g. Cranial Nerves")
+                        },
                         isError = topicError != null,
                         supportingText = topicError?.let { msg -> { Text(msg, color = colors.dangerRed) } },
                         singleLine = true,
@@ -147,9 +156,9 @@ fun AIGeneratorScreen(
                     )
 
                     OutlinedTextField(
-                        value = subject,
+                        value = localizeSubject(subject, strings.isArabic),
                         onValueChange = { subject = it },
-                        label = { Text("المادة الدراسية") },
+                        label = { Text(strings.subjectLabel) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -164,11 +173,11 @@ fun AIGeneratorScreen(
                     )
 
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(quickSubjects) { item ->
+                        items(quickSubjects, key = { it }) { item ->
                             FilterChip(
                                 selected = subject == item,
                                 onClick = { subject = item },
-                                label = { Text(item) },
+                                label = { Text(localizeSubject(item, strings.isArabic)) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = colors.premiumViolet.copy(alpha = 0.16f),
                                     selectedLabelColor = colors.premiumViolet,
@@ -180,8 +189,16 @@ fun AIGeneratorScreen(
                     OutlinedTextField(
                         value = notes,
                         onValueChange = { notes = it },
-                        label = { Text("ملاحظات أو نص الملخص (اختياري)") },
-                        placeholder = { Text("الصق هنا أهم النقاط أو التعريفات لتحويلها إلى بطاقات...") },
+                        label = { Text(strings.aiNotesLabel) },
+                        placeholder = {
+                            Text(
+                                if (strings.isArabic) {
+                                    "الصق هنا أهم النقاط أو التعريفات لتحويلها إلى بطاقات..."
+                                } else {
+                                    "Paste key concepts or definitions to turn into flashcards..."
+                                },
+                            )
+                        },
                         minLines = 4,
                         maxLines = 8,
                         shape = RoundedCornerShape(12.dp),
@@ -201,7 +218,7 @@ fun AIGeneratorScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "عدد البطاقات المطلوبة",
+                        text = strings.aiCardCountLabel,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -211,7 +228,7 @@ fun AIGeneratorScreen(
                             FilterChip(
                                 selected = selected,
                                 onClick = { cardCount = count },
-                                label = { Text("$count بطاقات") },
+                                label = { Text("$count ${strings.cardsCountLabel}") },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = colors.premiumViolet,
                                     selectedLabelColor = colors.onPremiumViolet,
@@ -226,7 +243,7 @@ fun AIGeneratorScreen(
                 Button(
                     onClick = {
                         if (topic.trim().isEmpty()) {
-                            topicError = "أدخل عنوان الدرس أولاً"
+                            topicError = if (strings.isArabic) "أدخل عنوان الدرس أولاً" else "Enter a topic first"
                             return@Button
                         }
                         onGenerateDeck(topic.trim(), subject.trim().ifEmpty { "عام" }, notes.trim(), cardCount)
@@ -250,7 +267,7 @@ fun AIGeneratorScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "جاري التوليد بالـ AI...",
+                            text = strings.aiGeneratingButton,
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                         )
                     } else {
@@ -260,7 +277,7 @@ fun AIGeneratorScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "توليد البطاقات الآن",
+                            text = strings.aiGenerateButton,
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                         )
                     }

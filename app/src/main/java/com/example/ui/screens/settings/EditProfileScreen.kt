@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.ui.components.RczBackButton
+import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.state.RczUiState
 import com.example.ui.theme.LocalRczColors
 
@@ -69,6 +69,7 @@ fun EditProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalRczColors.current
+    val strings = LocalAppStrings.current
     var nameInput by rememberSaveable(state.profile.fullName) { mutableStateOf(state.profile.fullName) }
     val avatarPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -91,7 +92,7 @@ fun EditProfileScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "تعديل الملف الشخصي",
+                        text = strings.editProfileTitle,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                     )
@@ -99,7 +100,7 @@ fun EditProfileScreen(
                 navigationIcon = {
                     RczBackButton(
                         onClick = onBack,
-                        contentDescription = "رجوع",
+                        contentDescription = strings.back,
                         modifier = Modifier.testTag("edit_profile_back_button"),
                     )
                 },
@@ -133,7 +134,7 @@ fun EditProfileScreen(
                         if (state.profile.avatarUrl.isNotBlank()) {
                             AsyncImage(
                                 model = state.profile.avatarUrl,
-                                contentDescription = "الصورة الشخصية",
+                                contentDescription = strings.editProfileTitle,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize().clip(CircleShape),
                             )
@@ -173,7 +174,7 @@ fun EditProfileScreen(
                                 } else {
                                     Icon(
                                         imageVector = Icons.Filled.CameraAlt,
-                                        contentDescription = "تغيير الصورة",
+                                        contentDescription = strings.editProfileTitle,
                                         tint = Color.White,
                                         modifier = Modifier.size(18.dp),
                                     )
@@ -186,7 +187,7 @@ fun EditProfileScreen(
                 OutlinedTextField(
                     value = nameInput,
                     onValueChange = { nameInput = it },
-                    label = { Text("الاسم الكامل") },
+                    label = { Text(strings.fullName) },
                     leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -196,10 +197,10 @@ fun EditProfileScreen(
                 )
 
                 OutlinedTextField(
-                    value = state.profile.email.ifBlank { "حساب زائر (بدون بريد مرتبط)" },
+                    value = state.profile.email.ifBlank { strings.guestNoEmail },
                     onValueChange = {},
                     enabled = false,
-                    label = { Text("البريد الإلكتروني") },
+                    label = { Text(strings.email) },
                     leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -227,7 +228,7 @@ fun EditProfileScreen(
                                 tint = if (state.profile.isPremium) colors.premiumViolet else colors.onSurfaceMuted,
                             )
                             Text(
-                                text = "الخطة الحالية",
+                                text = strings.currentPlanLabel,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurface,
                             )
@@ -238,7 +239,7 @@ fun EditProfileScreen(
                             border = if (state.profile.isPremium) null else BorderStroke(1.dp, colors.border),
                         ) {
                             Text(
-                                text = if (state.profile.isPremium) "PREMIUM" else "FREE",
+                                text = if (state.profile.isPremium) strings.premiumLabel else strings.freeLabel,
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = if (state.profile.isPremium) Color.White else colors.onSurfaceMuted,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -268,7 +269,7 @@ fun EditProfileScreen(
                         .testTag("edit_profile_save_button"),
                 ) {
                     Text(
-                        text = "حفظ التعديلات",
+                        text = strings.saveChanges,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     )
                 }
